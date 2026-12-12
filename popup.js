@@ -2,6 +2,7 @@ const $ = (id) => document.getElementById(id);
 
 const state = {
   tabId: null,
+  frameId: null,
   video: null,
   prefixMode: "title",
   busy: false
@@ -55,204 +56,287 @@ async function getActiveTab() {
   return tabs[0];
 }
 
-// Diese Funktion wird vollständig in den aktiven Tab injiziert.
+// Diese Funktion wird vollständig in den aktiven Tab (ggf. in jeden Frame) injiziert.
 // Sie muss deshalb ohne äußere Variablen auskommen.
+// Ergebnis ist immer { ok: true, result } oder { ok: false, error, code }, damit Fehlermeldungen
+// unabhängig vom Browser zuverlässig im Popup ankommen.
 async function videoWorker(command, options) {
-  const collectVideos = (root, output = []) => {
-    try {
-      for (const video of root.querySelectorAll?.("video") || []) output.push(video);
-      for (const element of root.querySelectorAll?.("*") || []) {
-        if (element.shadowRoot) collectVideos(element.shadowRoot, output);
-      }
-    } catch (_) {}
-    return output;
-  };
+  const fail = (message, code = "ERROR") => Object.assign(new Error(message), { code });
 
-  const videos = [...new Set(collectVideos(document))]
-    .filter(v => v instanceof HTMLVideoElement && v.videoWidth > 0 && v.videoHeight > 0 && v.readyState >= 2);
-
-  if (!videos.length) {
-    throw new Error("Kein geladenes Video gefunden. Starte die Videowiedergabe kurz oder warte, bis das Video geladen ist.");
-  }
-
-  const scored = videos.map(video => {
-    const rect = video.getBoundingClientRect();
-    const visibleArea = Math.max(0, rect.width) * Math.max(0, rect.height);
-    const intrinsicArea = video.videoWidth * video.videoHeight;
-    const score = (visibleArea > 0 ? visibleArea * 1000 : 0) + intrinsicArea + (video.paused ? 0 : 1000000000);
-    return { video, score };
-  }).sort((a, b) => b.score - a.score);
-
-  const video = scored[0].video;
-  const fps = Number(options?.fps);
-  const validFps = Number.isFinite(fps) && fps > 0 && fps <= 240;
-
-  const titleFromPage = () => {
-    const og = document.querySelector('meta[property="og:title"]')?.content?.trim();
-    const videoTitle = video.getAttribute("title")?.trim();
-    let title = og || videoTitle || document.title || "Video";
-    title = title.replace(/\s*[-|–]\s*YouTube\s*$/i, "").trim();
-    return title || "Video";
-  };
-
-  const getFrameMetadata = async (timeoutMs = 700) => {
-    if (typeof video.requestVideoFrameCallback !== "function") return null;
-    return await new Promise(resolve => {
-      let settled = false;
-      let callbackId = null;
-      const finish = value => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        if (callbackId !== null && typeof video.cancelVideoFrameCallback === "function") {
-          try { video.cancelVideoFrameCallback(callbackId); } catch (_) {}
-        }
-        resolve(value);
-      };
-      const timer = setTimeout(() => finish(null), timeoutMs);
+  // Nicht zugängliche (fremde) Frames dieses Dokuments, für eine verständliche Fehlermeldung.
+  const embeddedOrigins = () => {
+    const origins = new Set();
+    for (const frame of document.querySelectorAll("iframe[src]")) {
       try {
-        callbackId = video.requestVideoFrameCallback((_now, metadata) => finish({
-          mediaTime: metadata.mediaTime,
-          presentedFrames: metadata.presentedFrames,
-          width: metadata.width,
-          height: metadata.height
-        }));
-      } catch (_) { finish(null); }
-    });
+        const origin = new URL(frame.src, location.href).origin;
+        if (origin !== location.origin && /^https?:/.test(origin)) origins.add(origin);
+      } catch (_) {}
+    }
+    return [...origins];
   };
 
-  const waitForSeek = async (targetTime) => {
-    if (Math.abs(video.currentTime - targetTime) < 0.0005 && video.readyState >= 2) return;
-    await new Promise((resolve, reject) => {
-      let done = false;
-      const cleanup = () => {
-        clearTimeout(timer);
-        video.removeEventListener("seeked", onSeeked);
-        video.removeEventListener("error", onError);
-      };
-      const finish = (error) => {
-        if (done) return;
-        done = true;
-        cleanup();
-        error ? reject(error) : resolve();
-      };
-      const onSeeked = () => finish();
-      const onError = () => finish(new Error("Video-Seek fehlgeschlagen."));
-      const timer = setTimeout(() => finish(new Error("Zeitüberschreitung beim Anspringen des Frames.")), 8000);
-      video.addEventListener("seeked", onSeeked, { once: true });
-      video.addEventListener("error", onError, { once: true });
-      try { video.currentTime = targetTime; }
-      catch (error) { finish(error); }
-    });
-  };
-
-  const readActualFrame = async () => {
-    const metadata = await getFrameMetadata();
-    const mediaTime = Number.isFinite(metadata?.mediaTime) ? metadata.mediaTime : video.currentTime;
+  try {
+    return { ok: true, result: await run() };
+  } catch (error) {
     return {
-      mediaTime,
-      actualFrame: validFps ? Math.max(0, Math.round(mediaTime * fps)) : null,
-      presentedFrames: metadata?.presentedFrames ?? null
+      ok: false,
+      error: String(error?.message || error),
+      code: error?.code || "ERROR",
+      origin: location.origin,
+      embeddedOrigins: embeddedOrigins()
     };
-  };
-
-  const base = {
-    title: titleFromPage(),
-    width: video.videoWidth,
-    height: video.videoHeight,
-    duration: Number.isFinite(video.duration) ? video.duration : null,
-    currentTime: video.currentTime,
-    paused: video.paused,
-    fps: validFps ? fps : null
-  };
-
-  if (command === "info") {
-    const frame = await readActualFrame();
-    return { ...base, ...frame, videoCount: videos.length };
   }
 
-  if (command === "seek" || command === "capture") {
-    if (!validFps) throw new Error("Bitte eine gültige Bildrate zwischen 1 und 240 FPS eintragen.");
-    const requestedFrame = Number(options.frame);
-    if (!Number.isSafeInteger(requestedFrame) || requestedFrame < 0) throw new Error("Die Frame-Nummer muss eine ganze Zahl ab 0 sein.");
+  async function run() {
+    const collectVideos = (root, output = []) => {
+      try {
+        for (const video of root.querySelectorAll?.("video") || []) output.push(video);
+        for (const element of root.querySelectorAll?.("*") || []) {
+          if (element.shadowRoot) collectVideos(element.shadowRoot, output);
+        }
+      } catch (_) {}
+      return output;
+    };
 
-    // Ein Viertel-Frame nach dem Beginn zielt bei CFR-Material in das Zeitintervall des gewünschten Frames.
-    // Bei VFR-Material bleibt eine FPS-basierte Frame-Nummer nur eine Näherung.
-    const targetTime = requestedFrame === 0 ? 0 : (requestedFrame + 0.25) / fps;
-    if (Number.isFinite(video.duration) && targetTime >= video.duration) {
-      throw new Error(`Frame liegt außerhalb des Videos (Dauer: ${video.duration.toFixed(3)} s).`);
+    const videos = [...new Set(collectVideos(document))]
+      .filter(v => v instanceof HTMLVideoElement && v.videoWidth > 0 && v.videoHeight > 0 && v.readyState >= 2);
+
+    if (!videos.length) {
+      throw fail("Kein geladenes Video gefunden. Starte die Videowiedergabe kurz oder warte, bis das Video geladen ist.", "NO_VIDEO");
     }
 
-    video.pause();
-    const expectedCurrentFrame = Math.round(video.currentTime * fps);
-    if (expectedCurrentFrame !== requestedFrame || Math.abs(video.currentTime - targetTime) > 0.0005) {
-      await waitForSeek(targetTime);
-      // Nach dem seeked-Ereignis den tatsächlich an den Compositor übergebenen Frame abfragen.
-      await getFrameMetadata(900);
-    }
+    const scored = videos.map(video => {
+      const rect = video.getBoundingClientRect();
+      const visibleArea = Math.max(0, rect.width) * Math.max(0, rect.height);
+      const intrinsicArea = video.videoWidth * video.videoHeight;
+      const score = (visibleArea > 0 ? visibleArea * 1000 : 0) + intrinsicArea + (video.paused ? 0 : 1000000000);
+      return { video, score };
+    }).sort((a, b) => b.score - a.score);
 
-    const actual = await readActualFrame();
-    if (command === "seek") {
-      return { ...base, ...actual, requestedFrame, targetTime, currentTime: video.currentTime };
-    }
+    const video = scored[0].video;
+    const score = scored[0].score;
+    const fps = Number(options?.fps);
+    const validFps = Number.isFinite(fps) && fps > 0 && fps <= 240;
 
-    // Native dekodierte Pixelgröße verwenden; kein Downscaling auf die Browser-Viewportgröße.
-    const width = video.videoWidth;
-    const height = video.videoHeight;
-    if (!width || !height) throw new Error("Das Video liefert keine gültige native Auflösung.");
+    const titleFromPage = () => {
+      const og = document.querySelector('meta[property="og:title"]')?.content?.trim();
+      const videoTitle = video.getAttribute("title")?.trim();
+      let title = og || videoTitle || document.title || "Video";
+      title = title.replace(/\s*[-|–]\s*YouTube\s*$/i, "").trim();
+      return title || "Video";
+    };
 
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext("2d", { alpha: false, willReadFrequently: false });
-    if (!context) throw new Error("Canvas konnte nicht initialisiert werden.");
-    context.drawImage(video, 0, 0, width, height);
+    const getFrameMetadata = async (timeoutMs = 700) => {
+      if (typeof video.requestVideoFrameCallback !== "function") return null;
+      return await new Promise(resolve => {
+        let settled = false;
+        let callbackId = null;
+        const finish = value => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (callbackId !== null && typeof video.cancelVideoFrameCallback === "function") {
+            try { video.cancelVideoFrameCallback(callbackId); } catch (_) {}
+          }
+          resolve(value);
+        };
+        const timer = setTimeout(() => finish(null), timeoutMs);
+        try {
+          callbackId = video.requestVideoFrameCallback((_now, metadata) => finish({
+            mediaTime: metadata.mediaTime,
+            presentedFrames: metadata.presentedFrames,
+            width: metadata.width,
+            height: metadata.height
+          }));
+        } catch (_) { finish(null); }
+      });
+    };
 
-    let dataUrl;
-    try {
-      dataUrl = canvas.toDataURL("image/png");
-    } catch (error) {
-      throw new Error("Der Videoplayer blockiert den Canvas-Export (Cross-Origin/DRM). Für dieses Video kann die native Frame-Auflösung nicht direkt exportiert werden.");
-    }
+    const waitForSeek = async (targetTime) => {
+      if (Math.abs(video.currentTime - targetTime) < 0.0005 && video.readyState >= 2) return;
+      await new Promise((resolve, reject) => {
+        let done = false;
+        const cleanup = () => {
+          clearTimeout(timer);
+          video.removeEventListener("seeked", onSeeked);
+          video.removeEventListener("error", onError);
+        };
+        const finish = (error) => {
+          if (done) return;
+          done = true;
+          cleanup();
+          error ? reject(error) : resolve();
+        };
+        const onSeeked = () => finish();
+        const onError = () => finish(new Error("Video-Seek fehlgeschlagen."));
+        const timer = setTimeout(() => finish(new Error("Zeitüberschreitung beim Anspringen des Frames.")), 8000);
+        video.addEventListener("seeked", onSeeked, { once: true });
+        video.addEventListener("error", onError, { once: true });
+        try { video.currentTime = targetTime; }
+        catch (error) { finish(error); }
+      });
+    };
 
-    if (!dataUrl || !dataUrl.startsWith("data:image/png;base64,")) {
-      throw new Error("PNG-Export fehlgeschlagen.");
-    }
+    const readActualFrame = async () => {
+      const metadata = await getFrameMetadata();
+      const mediaTime = Number.isFinite(metadata?.mediaTime) ? metadata.mediaTime : video.currentTime;
+      return {
+        mediaTime,
+        actualFrame: validFps ? Math.max(0, Math.round(mediaTime * fps)) : null,
+        presentedFrames: metadata?.presentedFrames ?? null
+      };
+    };
 
-    return {
-      ...base,
-      ...actual,
-      requestedFrame,
-      targetTime,
+    const base = {
+      title: titleFromPage(),
+      width: video.videoWidth,
+      height: video.videoHeight,
+      duration: Number.isFinite(video.duration) ? video.duration : null,
       currentTime: video.currentTime,
-      width,
-      height,
-      dataUrl
+      paused: video.paused,
+      fps: validFps ? fps : null
     };
-  }
 
-  throw new Error("Unbekannter Befehl.");
+    if (command === "info") {
+      const frame = await readActualFrame();
+      return { ...base, ...frame, videoCount: videos.length, score, origin: location.origin };
+    }
+
+    if (command === "seek" || command === "capture") {
+      if (!validFps) throw new Error("Bitte eine gültige Bildrate zwischen 1 und 240 FPS eintragen.");
+      const requestedFrame = Number(options.frame);
+      if (!Number.isSafeInteger(requestedFrame) || requestedFrame < 0) throw new Error("Die Frame-Nummer muss eine ganze Zahl ab 0 sein.");
+
+      // Ein Viertel-Frame nach dem Beginn zielt bei CFR-Material in das Zeitintervall des gewünschten Frames.
+      // Bei VFR-Material bleibt eine FPS-basierte Frame-Nummer nur eine Näherung.
+      const targetTime = requestedFrame === 0 ? 0 : (requestedFrame + 0.25) / fps;
+      if (Number.isFinite(video.duration) && targetTime >= video.duration) {
+        throw new Error(`Frame liegt außerhalb des Videos (Dauer: ${video.duration.toFixed(3)} s).`);
+      }
+
+      video.pause();
+      const expectedCurrentFrame = Math.round(video.currentTime * fps);
+      if (expectedCurrentFrame !== requestedFrame || Math.abs(video.currentTime - targetTime) > 0.0005) {
+        await waitForSeek(targetTime);
+        // Nach dem seeked-Ereignis den tatsächlich an den Compositor übergebenen Frame abfragen.
+        await getFrameMetadata(900);
+      }
+
+      const actual = await readActualFrame();
+      if (command === "seek") {
+        return { ...base, ...actual, requestedFrame, targetTime, currentTime: video.currentTime };
+      }
+
+      // Native dekodierte Pixelgröße verwenden; kein Downscaling auf die Browser-Viewportgröße.
+      const width = video.videoWidth;
+      const height = video.videoHeight;
+      if (!width || !height) throw new Error("Das Video liefert keine gültige native Auflösung.");
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d", { alpha: false, willReadFrequently: false });
+      if (!context) throw new Error("Canvas konnte nicht initialisiert werden.");
+      context.drawImage(video, 0, 0, width, height);
+
+      let dataUrl;
+      try {
+        dataUrl = canvas.toDataURL("image/png");
+      } catch (error) {
+        throw new Error("Der Videoplayer blockiert den Canvas-Export (Cross-Origin/DRM). Für dieses Video kann die native Frame-Auflösung nicht direkt exportiert werden.");
+      }
+
+      if (!dataUrl || !dataUrl.startsWith("data:image/png;base64,")) {
+        throw new Error("PNG-Export fehlgeschlagen.");
+      }
+
+      return {
+        ...base,
+        ...actual,
+        requestedFrame,
+        targetTime,
+        currentTime: video.currentTime,
+        width,
+        height,
+        dataUrl
+      };
+    }
+
+    throw new Error("Unbekannter Befehl.");
+  }
 }
 
-async function runWorker(command, options = {}) {
+async function ensureTabId() {
   if (state.tabId === null) {
     const tab = await getActiveTab();
     state.tabId = tab.id;
   }
+  return state.tabId;
+}
+
+function unwrapWorkerResult(entry) {
+  const payload = entry?.result;
+  if (!payload) throw new Error("Keine Antwort vom Videotab erhalten.");
+  if (!payload.ok) throw new Error(payload.error || "Unbekannter Fehler im Videotab.");
+  return payload.result;
+}
+
+// Führt einen Befehl im Frame aus, in dem zuletzt das Video erkannt wurde.
+async function runWorker(command, options = {}) {
+  const tabId = await ensureTabId();
   const results = await chrome.scripting.executeScript({
-    target: { tabId: state.tabId },
+    target: { tabId, frameIds: [state.frameId ?? 0] },
     func: videoWorker,
     args: [command, options]
   });
-  if (!results?.length || !results[0].result) throw new Error("Keine Antwort vom Videotab erhalten.");
-  return results[0].result;
+  return unwrapWorkerResult(results?.[0]);
+}
+
+// Sucht in allen zugänglichen Frames des Tabs und wählt das am besten passende Video.
+// Frames ohne Zugriffsrecht (z. B. fremde Player-Embeds) überspringt der Browser.
+async function detectVideo(options) {
+  const tabId = await ensureTabId();
+  const results = await chrome.scripting.executeScript({
+    target: { tabId, allFrames: true },
+    func: videoWorker,
+    args: ["info", options]
+  }) || [];
+
+  const found = [];
+  const failures = [];
+  for (const entry of results) {
+    const payload = entry?.result;
+    if (payload?.ok) found.push({ frameId: entry.frameId, info: payload.result });
+    else if (payload) failures.push(payload);
+  }
+
+  if (found.length) {
+    found.sort((a, b) => b.info.score - a.info.score);
+    const best = found[0];
+    state.frameId = best.frameId;
+    const videoCount = found.reduce((sum, item) => sum + (item.info.videoCount || 0), 0);
+    return { ...best.info, videoCount, inSubframe: best.frameId !== 0 };
+  }
+
+  state.frameId = null;
+  const realError = failures.find(f => f.code !== "NO_VIDEO");
+  if (realError) throw new Error(realError.error);
+
+  const reached = new Set(failures.map(f => f.origin));
+  const unreachable = [...new Set(failures.flatMap(f => f.embeddedOrigins || []))]
+    .filter(origin => !reached.has(origin));
+  if (unreachable.length) {
+    const hosts = unreachable.map(origin => new URL(origin).host).join(", ");
+    throw new Error(`Kein zugängliches Video gefunden. Die Seite bettet Inhalte von ${hosts} ein; darauf hat die Erweiterung keinen Zugriff. Öffne das Video direkt auf der Seite des Anbieters.`);
+  }
+  throw new Error(failures[0]?.error || "Kein geladenes Video gefunden.");
 }
 
 function displayVideoInfo(info) {
   state.video = info;
   $("videoTitle").textContent = info.title || "Unbenanntes Video";
   const durationText = info.duration == null ? "Dauer unbekannt" : `${formatTime(info.duration)} Laufzeit`;
-  $("videoMeta").textContent = `${info.width} × ${info.height} px · ${durationText} · ${info.videoCount || 1} Videoelement(e)`;
+  $("videoMeta").textContent = `${info.width} × ${info.height} px · ${durationText} · ${info.videoCount || 1} Videoelement(e)${info.inSubframe ? " · in eingebettetem Frame" : ""}`;
   if (Number.isFinite(info.actualFrame)) $("frameInput").value = String(info.actualFrame);
   updateFilenamePreview();
   $("captureBtn").disabled = false;
@@ -271,7 +355,7 @@ async function refreshVideo() {
   setBusy(true);
   setStatus("Suche aktives Video …");
   try {
-    const info = await runWorker("info", { fps: Number($("fpsInput").value) || 30 });
+    const info = await detectVideo({ fps: Number($("fpsInput").value) || 30 });
     displayVideoInfo(info);
     const frameLabel = Number.isFinite(info.actualFrame) ? ` · aktuelles Frame ca. ${info.actualFrame}` : "";
     setStatus(`Video erkannt. Exportgröße: ${info.width} × ${info.height} Pixel${frameLabel}.`, "success");
@@ -388,7 +472,7 @@ $("fpsInput").addEventListener("change", async () => {
   saveSettings();
   if (state.video) {
     try {
-      const info = await runWorker("info", { fps: Number($("fpsInput").value) });
+      const info = await detectVideo({ fps: Number($("fpsInput").value) });
       displayVideoInfo(info);
     } catch (_) {}
   }

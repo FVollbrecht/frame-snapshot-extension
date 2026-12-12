@@ -46,3 +46,6 @@ input:focus { border-color: var(--accent); }
 .status.success { color: #83d6a0; }
 .hidden { display: none; }
 footer { margin-top: 10px; text-align: center; color: #78818d; font-size: 9px; }
+/* Ko-fi als einfacher Link: Das offizielle Widget-Skript ist in MV3-Erweiterungen per CSP nicht erlaubt. */
+.kofi { display: table; margin: 8px auto 0; padding: 5px 11px; border-radius: 7px; background: #72a4f2; color: #fff; font-size: 11px; font-weight: 700; text-decoration: none; }
+.kofi:hover { filter: brightness(1.08); }

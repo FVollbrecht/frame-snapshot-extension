@@ -35,7 +35,7 @@ Erweiterung für Chrome und andere Chromium-Browser zum Speichern des aktuell au
 - Firefox und Safari werden nicht unterstützt.
 - Nur `http(s)`-Seiten werden ausgelesen. Interne Seiten (`chrome://`, `edge://` usw.) und die Erweiterungs-Stores lassen Browser grundsätzlich nicht zu.
 - Opera sperrt Erweiterungen auf Suchergebnisseiten standardmäßig. Das lässt sich in den Details der Erweiterung über „Zugriff auf Suchseitenergebnisse erlauben“ freigeben.
-- Videos in eingebetteten iframes (z. B. fremde Player-Embeds) werden derzeit nicht erkannt. In dem Fall die Videoseite des Anbieters direkt öffnen.
+- Videos in eingebetteten iframes werden erkannt, wenn das iframe vom selben Ursprung wie die Seite stammt. Fremde Player-Embeds (z. B. YouTube auf einer anderen Website) sind ohne zusätzliche Berechtigung nicht zugänglich. Die Erweiterung nennt dann den eingebetteten Host. In dem Fall die Videoseite des Anbieters direkt öffnen.
 - Verhalten des Browsers beim Download: Fragt der Browser vor jedem Download nach dem Speicherort, erscheint auch hier der Dialog.
 
 ## Bedienung
@@ -62,3 +62,7 @@ Beispiel: `Wiesel_TOW_Driver_frame_000142.png`
 - `scripting`: Erkennen und Auslesen des aktiven HTML5-Videos.
 - `downloads`: PNG-Datei herunterladen.
 - `storage`: lokale Speicherung der Einstellungen.
+
+## Unterstützung
+
+Wenn dir die Erweiterung hilft, freue ich mich über einen Kaffee: [Support me on Ko-fi](https://ko-fi.com/F1F4LMSD0). Der Link steht auch unten im Popup.
