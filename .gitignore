@@ -1,3 +1,4 @@
 dist/
 store/promo.py
 store/screenshot-src/
+.cws.env

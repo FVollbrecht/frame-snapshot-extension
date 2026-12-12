@@ -1,0 +1,89 @@
+Frame Snapshot saves exactly the video frame you need: at the video's native resolution, as PNG, JPG or WebP, with the frame number in the filename. No screenshot of the browser window, no player controls, no toolbars – just the clean video image.
+
+Made for artists, animators, editors, teachers and anyone who collects reference images, builds storyboards, studies motion frame by frame or writes tutorials.
+
+━━━━━━━━━━━━━━━━━━━━
+WHY FRAME SNAPSHOT
+━━━━━━━━━━━━━━━━━━━━
+A normal screenshot captures whatever happens to be on screen: scaled to your window, with player controls, subtitles, cursor and browser chrome. Frame Snapshot reads the frame directly from the HTML5 video element instead. A 4K video gives you a 3840 × 2160 image, even if the player is small on your screen.
+
+━━━━━━━━━━━━━━━━━━━━
+FEATURES
+━━━━━━━━━━━━━━━━━━━━
+• Video detection
+  Finds the video in the current tab automatically, including videos inside iframes from the same website. If a page contains several videos, the visible and playing one is chosen.
+
+• Frame-accurate navigation
+  Step one frame back or forward, or jump straight to an exact frame number (counted from 0). Frame Snapshot reads the timestamp of the frame the browser actually shows and tells you if it differs from the one you asked for.
+
+• Frame rate: enter or measure
+  Type in the frame rate (e.g. 24, 25, 29.97, 30, 50, 60) or click "Measure". The measurement plays the video for about 1–2 seconds, evaluates the timestamps of the displayed frames and rounds to common values such as 23.976, 25, 29.97 or 60. Afterwards, pause state, position and mute state are restored.
+
+• Native resolution
+  The image is exported at the resolution of the decoded video stream, not at the size of the player on your screen.
+
+• Three formats
+  PNG (lossless), JPG and WebP (lossy, quality 95 %).
+
+• Copy to clipboard
+  Copy the frame as PNG and paste it straight into PureRef, an image editor, a document or a chat.
+
+• Meaningful filenames
+  Filenames are built from the video title or your own prefix plus a six-digit frame number, e.g. Title_frame_000142.png. Sorting your downloads by name keeps frames in order.
+
+• Highest quality on YouTube
+  On youtube.com, Frame Snapshot can switch the player to the highest available resolution (e.g. 2160p) right before saving. This takes a few seconds, applies only to the current video and does not change your YouTube settings. It can be turned off in the popup.
+
+• Keyboard shortcuts in the popup
+  ← / → previous / next frame
+  Enter save snapshot
+  Enter in the frame number field: jump to that frame
+  C copy frame to clipboard
+
+• Remembers your settings
+  Frame rate, prefix, format and the quality switch are stored locally in your browser.
+
+• Interface in English and German
+  The language follows your browser language.
+
+━━━━━━━━━━━━━━━━━━━━
+HOW TO USE
+━━━━━━━━━━━━━━━━━━━━
+1. Open a page with a video and start it briefly so it is loaded.
+2. Click the Frame Snapshot icon. The popup shows the detected video with its resolution and duration.
+3. Enter the frame rate or click "Measure".
+4. Go to the frame you want with ← / → or by entering a frame number.
+5. Choose the filename prefix and the format.
+6. Click "Save snapshot" or press Enter. The image goes to your browser's download folder.
+
+Tip: Pin Frame Snapshot to the toolbar via the puzzle icon for quick access.
+
+━━━━━━━━━━━━━━━━━━━━
+PRIVACY
+━━━━━━━━━━━━━━━━━━━━
+Frame Snapshot does not collect, send or sell any data. There is no analytics, no tracking, no advertising and no background service. It only accesses the tab in which you click it, and only to read the video image. Images are saved locally or copied to your clipboard and never leave your computer. Only your settings are stored, locally in the browser.
+
+Permissions:
+• activeTab – access to the current tab, only after you click the extension
+• scripting – detect and read the video in that tab; on YouTube, switch the player quality
+• downloads – save the image file
+• storage – keep your settings locally
+
+Privacy policy: https://fvollbrecht.github.io/frame-snapshot-extension/privacy.html
+
+━━━━━━━━━━━━━━━━━━━━
+GOOD TO KNOW
+━━━━━━━━━━━━━━━━━━━━
+• DRM-protected videos (e.g. on Netflix) and videos with cross-origin protection cannot be exported. This is intentional and is not bypassed.
+• Embedded third-party players (e.g. a YouTube video embedded on another website) are not accessible. Open the video on the provider's own site instead.
+• Frame numbers are exact for videos with a constant frame rate. For variable frame rates they are an approximation.
+• With adaptive streaming, the image has the quality level that is currently loaded. Outside YouTube, set the desired quality in the player first.
+• Browser pages such as settings, new tab pages and extension stores cannot be read by any extension.
+
+Works in Chrome, Edge, Brave, Opera and Vivaldi.
+
+━━━━━━━━━━━━━━━━━━━━
+FEEDBACK AND SOURCE CODE
+━━━━━━━━━━━━━━━━━━━━
+Frame Snapshot is open source. Bug reports and ideas are welcome:
+https://github.com/FVollbrecht/frame-snapshot-extension/issues

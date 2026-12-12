@@ -71,7 +71,7 @@ Im Dashboard die Sprache „English“ wählen und diese Texte einsetzen. Katego
 **Kurzbeschreibung** (kommt aus `extDescription` in `_locales/en/messages.json`, max. 132 Zeichen):
 > Saves video frames as PNG, JPG or WebP with the frame number in the filename.
 
-**Ausführliche Beschreibung:**
+**Ausführliche Beschreibung:** Die ausführliche Fassung (ca. 5 000 von max. 16 000 Zeichen) steht in `store/description-en.txt`. Sie ersetzt die Kurzfassung unten.
 
 ```
 Frame Snapshot saves exactly the HTML5 video frame you need: at full video resolution, as PNG, JPG or WebP, with the frame number in the filename.
