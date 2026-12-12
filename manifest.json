@@ -4,8 +4,18 @@
   "version": "1.0.0",
   "description": "Speichert Videoframes als PNG, JPG oder WebP mit Frame-Nummer im Dateinamen.",
   "permissions": ["activeTab", "scripting", "downloads", "storage"],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "action": {
     "default_title": "Frame Snapshot",
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
   }
 }

@@ -55,7 +55,7 @@ function updateFilenamePreview() {
 
 function setBusy(value) {
   state.busy = value;
-  for (const id of ["refreshBtn", "titleModeBtn", "customModeBtn", "fpsInput", "frameInput", "prevFrameBtn", "seekBtn", "nextFrameBtn", "captureBtn", "customPrefix", ...Object.keys(FORMATS).map(key => `format-${key}`)]) {
+  for (const id of ["refreshBtn", "titleModeBtn", "customModeBtn", "fpsInput", "frameInput", "prevFrameBtn", "seekBtn", "nextFrameBtn", "captureBtn", "measureFpsBtn", "customPrefix", ...Object.keys(FORMATS).map(key => `format-${key}`)]) {
     const el = $(id);
     if (el) el.disabled = value || (id === "captureBtn" && !state.video);
   }
@@ -212,6 +212,66 @@ async function videoWorker(command, options) {
     if (command === "info") {
       const frame = await readActualFrame();
       return { ...base, ...frame, videoCount: videos.length, score, origin: location.origin };
+    }
+
+    // Bildrate messen: Video kurz abspielen und die Abstände der Medienzeitstempel
+    // aufeinanderfolgend präsentierter Frames auswerten. Danach Ausgangszustand wiederherstellen.
+    if (command === "measureFps") {
+      if (typeof video.requestVideoFrameCallback !== "function") {
+        throw fail("Dieser Browser kann die Bildrate nicht messen (requestVideoFrameCallback fehlt).");
+      }
+      const wasPaused = video.paused;
+      const wasMuted = video.muted;
+      const startTime = video.currentTime;
+      const deltas = [];
+      let callbackId = null;
+      try {
+        if (wasPaused) {
+          try { await video.play(); }
+          catch (_) {
+            // Autoplay-Richtlinie: stumm erneut versuchen, Ton wird danach wiederhergestellt.
+            video.muted = true;
+            try { await video.play(); }
+            catch (_) { throw fail("Das Video ließ sich für die Messung nicht abspielen. Starte es kurz von Hand und messe erneut."); }
+          }
+        }
+        await new Promise(resolve => {
+          let last = null;
+          const timer = setTimeout(resolve, 3000);
+          const onFrame = (_now, metadata) => {
+            if (last && metadata.presentedFrames - last.presentedFrames === 1 && metadata.mediaTime > last.mediaTime) {
+              deltas.push(metadata.mediaTime - last.mediaTime);
+            }
+            last = metadata;
+            if (deltas.length >= 40) { clearTimeout(timer); resolve(); return; }
+            callbackId = video.requestVideoFrameCallback(onFrame);
+          };
+          callbackId = video.requestVideoFrameCallback(onFrame);
+        });
+      } finally {
+        if (callbackId !== null && typeof video.cancelVideoFrameCallback === "function") {
+          try { video.cancelVideoFrameCallback(callbackId); } catch (_) {}
+        }
+        if (wasPaused) {
+          video.pause();
+          try { await waitForSeek(startTime); } catch (_) {}
+        }
+        video.muted = wasMuted;
+      }
+
+      if (deltas.length < 8) {
+        throw fail("Zu wenige Frames für eine Messung. Prüfe, ob das Video abspielt, und versuche es erneut.");
+      }
+      const sorted = [...deltas].sort((a, b) => a - b);
+      const median = sorted[Math.floor(sorted.length / 2)];
+      // Ausreißer (z. B. ausgelassene Frames) verwerfen, dann über die Summe mitteln: genauer als der Median allein.
+      const clean = deltas.filter(d => Math.abs(d - median) / median < 0.2);
+      const raw = clean.length / clean.reduce((sum, d) => sum + d, 0);
+      const common = [23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60, 100, 119.88, 120];
+      const nearest = common.reduce((best, rate) => Math.abs(rate - raw) < Math.abs(best - raw) ? rate : best, common[0]);
+      const fpsMeasured = Math.abs(nearest - raw) / raw < 0.003 ? nearest : Math.round(raw * 1000) / 1000;
+      const variable = clean.length < deltas.length * 0.8;
+      return { fps: fpsMeasured, raw, samples: clean.length, variable };
     }
 
     if (command === "seek" || command === "capture") {
@@ -452,6 +512,32 @@ async function saveSnapshot() {
   }
 }
 
+async function measureFps() {
+  if (!state.video) return;
+  setBusy(true);
+  setStatus("Messe Bildrate … das Video läuft dafür kurz an.");
+  try {
+    const result = await runWorker("measureFps");
+    $("fpsInput").value = String(result.fps);
+    saveSettings();
+    const info = await detectVideo({ fps: result.fps });
+    displayVideoInfo(info);
+    const hint = result.variable ? " Die Frameabstände schwanken; bei variabler Bildrate ist das nur ein Näherungswert." : "";
+    setStatus(`Bildrate gemessen: ${result.fps} FPS (Messwert ${result.raw.toFixed(3)} aus ${result.samples} Frames).${hint}`, result.variable ? "error" : "success");
+  } catch (error) {
+    setStatus(error.message || String(error), "error");
+  } finally {
+    setBusy(false);
+  }
+}
+
+function stepFrame(delta) {
+  const frame = Math.max(0, selectedFrame() + delta);
+  $("frameInput").value = String(frame);
+  updateFilenamePreview();
+  seekToFrame(frame);
+}
+
 function setPrefixMode(mode) {
   state.prefixMode = mode;
   $("titleModeBtn").classList.toggle("active", mode === "title");
@@ -508,20 +594,29 @@ $("fpsInput").addEventListener("change", async () => {
 });
 $("frameInput").addEventListener("input", updateFilenamePreview);
 $("refreshBtn").addEventListener("click", refreshVideo);
-$("seekBtn").addEventListener("click", () => seekToFrame(selectedFrame()));
-$("prevFrameBtn").addEventListener("click", () => {
-  const frame = Math.max(0, selectedFrame() - 1);
-  $("frameInput").value = String(frame);
-  updateFilenamePreview();
-  seekToFrame(frame);
+// Nach Mausklicks den Fokus vom Button nehmen, damit Enter danach den Snapshot auslöst
+// statt den zuletzt geklickten Button erneut. Tastaturbedienung (detail === 0) bleibt unberührt.
+const releaseFocus = event => { if (event.detail > 0) event.currentTarget.blur(); };
+$("seekBtn").addEventListener("click", event => { releaseFocus(event); seekToFrame(selectedFrame()); });
+$("prevFrameBtn").addEventListener("click", event => { releaseFocus(event); stepFrame(-1); });
+$("nextFrameBtn").addEventListener("click", event => { releaseFocus(event); stepFrame(1); });
+$("measureFpsBtn").addEventListener("click", event => { releaseFocus(event); measureFps(); });
+$("captureBtn").addEventListener("click", event => { releaseFocus(event); saveSnapshot(); });
+
+// Tastatur: ← / → ein Frame, Enter im Frame-Feld springt an, Enter sonst speichert.
+document.addEventListener("keydown", event => {
+  if (state.busy || !state.video || event.altKey || event.ctrlKey || event.metaKey) return;
+  const target = event.target;
+  const inField = target instanceof HTMLInputElement;
+  if (event.key === "Enter") {
+    if (target === $("frameInput")) { event.preventDefault(); seekToFrame(selectedFrame()); }
+    else if (!inField && !(target instanceof HTMLButtonElement)) { event.preventDefault(); saveSnapshot(); }
+    return;
+  }
+  if (inField) return;
+  if (event.key === "ArrowLeft") { event.preventDefault(); stepFrame(-1); }
+  if (event.key === "ArrowRight") { event.preventDefault(); stepFrame(1); }
 });
-$("nextFrameBtn").addEventListener("click", () => {
-  const frame = selectedFrame() + 1;
-  $("frameInput").value = String(frame);
-  updateFilenamePreview();
-  seekToFrame(frame);
-});
-$("captureBtn").addEventListener("click", saveSnapshot);
 
 (async function init() {
   await loadSettings();

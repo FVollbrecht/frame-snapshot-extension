@@ -10,6 +10,8 @@ Erweiterung für Chrome und andere Chromium-Browser zum Speichern des aktuell au
 - Exportformate: PNG (verlustfrei), JPG und WebP (verlustbehaftet, Qualität 95 %).
 - Eingabe einer exakten Frame-Nummer (0-basiert).
 - Einstellbare FPS, Schrittweite ±1 Frame und direkte Frame-Anwahl.
+- **FPS messen:** Die Bildrate wird aus den Zeitstempeln der angezeigten Frames ermittelt und auf gängige Werte gerundet (z. B. 23.976, 25, 29.97, 60). Das Video läuft dafür etwa 1–2 Sekunden. War es pausiert, wird es danach wieder pausiert und an die alte Position gesetzt.
+- Tastatursteuerung im Popup: `←` / `→` ein Frame zurück/vor, `Enter` speichert den Snapshot, `Enter` im Feld „Frame-Nummer“ springt den eingetragenen Frame an.
 - Export mit `video.videoWidth × video.videoHeight`; die Videofläche wird nicht auf die Browser-Viewportgröße herunterskaliert.
 - FPS, Präfixmodus, eigener Präfix und Format werden lokal gespeichert.
 
@@ -41,11 +43,11 @@ Erweiterung für Chrome und andere Chromium-Browser zum Speichern des aktuell au
 
 ## Bedienung
 
-1. FPS des Videos eintragen (z. B. 25, 29.97, 30, 50 oder 60).
+1. FPS des Videos eintragen (z. B. 25, 29.97, 30, 50 oder 60) oder mit **Messen** ermitteln lassen.
 2. Die gewünschte Frame-Nummer eintragen. Die Nummerierung beginnt bei 0.
-3. **Frame anspringen** anklicken oder mit `−1 Frame` / `+1 Frame` schrittweise navigieren.
+3. **Frame anspringen** anklicken oder mit `−1 Frame` / `+1 Frame` bzw. den Pfeiltasten schrittweise navigieren.
 4. Präfixquelle **Videotitel** oder **Eigener Präfix** und das Format **PNG**, **JPG** oder **WebP** auswählen.
-5. **Snapshot speichern** anklicken.
+5. **Snapshot speichern** anklicken oder `Enter` drücken.
 
 Beispiel: `Wiesel_TOW_Driver_frame_000142.png`
 

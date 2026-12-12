@@ -6,6 +6,7 @@ Erweiterung für Chromium-Browser (Manifest V3) ohne Build und ohne Abhängigkei
 - Die gesamte Logik liegt im Popup (`popup.js`). Es gibt keinen Service-Worker und kein Content-Script.
 - `videoWorker()` wird bei jedem Aufruf über `chrome.scripting.executeScript({ func })` in den Tab eingeschleust. Die Funktion darf **keine äußeren Variablen oder Hilfsfunktionen** verwenden. Alles, was sie braucht, muss in ihr stehen, und Daten kommen nur über `args` hinein. Rückgabewerte müssen serialisierbar sein.
 - `videoWorker()` wirft nie nach außen, sondern gibt `{ ok, result | error, code }` zurück. Chrome reicht Exceptions aus eingeschleusten Funktionen nicht ans Popup weiter (in Chrome 131 getestet: es kam nur „Keine Antwort“ an).
+- `measureFps` (im Worker) spielt das Video kurz ab, wertet `requestVideoFrameCallback` aus und stellt danach Pause, Position und Stummschaltung wieder her. Diese Wiederherstellung muss bei Änderungen erhalten bleiben.
 - `detectVideo()` sucht über alle Frames (`allFrames: true`) und merkt sich den besten Frame in `state.frameId`. `runWorker()` führt Seek und Capture dann nur in diesem Frame aus.
 - Es werden nur `chrome.*`-APIs verwendet, die in Chrome, Edge, Brave, Opera und Vivaldi verfügbar sind. Neue APIs oder Berechtigungen vorher auf Chromium-Kompatibilität prüfen und in der README unter „Berechtigungen“ nachtragen.
 - Die UI-Texte und die Doku sind auf Deutsch.
@@ -16,6 +17,11 @@ node --check popup.js
 node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8'))"
 ```
 Es gibt keine automatischen Tests. Verhaltensänderungen werden von Hand geprüft: über `chrome://extensions` → „Entpackte Erweiterung laden“ (die Erweiterung danach jeweils neu laden), dann auf einer Seite mit HTML5-Video erkennen, ±1 Frame wählen, einen Frame anspringen, einen Snapshot speichern und Dateiname sowie Auflösung kontrollieren.
+
+Installations-ZIP (nur der committete Stand, ohne Doku für Agenten):
+```
+git archive --format=zip --prefix=frame-snapshot-extension/ -o dist/frame-snapshot-extension-<version>.zip HEAD manifest.json popup.html popup.css popup.js icons README.md
+```
 
 ## Bekannte Grenzen
 - iframes vom selben Ursprung werden durchsucht. Fremde iframes (z. B. YouTube-Embeds) sind mit `activeTab` nicht zugänglich. Dafür gibt es eine eigene Fehlermeldung, die die betroffenen Hosts nennt.
