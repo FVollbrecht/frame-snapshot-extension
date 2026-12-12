@@ -1,16 +1,17 @@
 # Frame Snapshot – Erweiterung für Chromium-Browser (Manifest V3)
 
-Erweiterung für Chrome und andere Chromium-Browser zum Speichern des aktuell ausgewählten HTML5-Videoframes als PNG.
+Erweiterung für Chrome und andere Chromium-Browser zum Speichern des aktuell ausgewählten HTML5-Videoframes als PNG, JPG oder WebP.
 
 ## Funktionen
 
 - Erkennung des aktiven HTML5-Videos im aktuellen Tab.
 - Dateiname aus Videotitel oder eigenem Präfix.
-- Dateinamensschema: `Praefix_frame_000123.png`.
+- Dateinamensschema: `Praefix_frame_000123.png` (bzw. `.jpg` / `.webp`).
+- Exportformate: PNG (verlustfrei), JPG und WebP (verlustbehaftet, Qualität 95 %).
 - Eingabe einer exakten Frame-Nummer (0-basiert).
 - Einstellbare FPS, Schrittweite ±1 Frame und direkte Frame-Anwahl.
-- PNG-Export mit `video.videoWidth × video.videoHeight`; die Videofläche wird nicht auf die Browser-Viewportgröße herunterskaliert.
-- FPS, Präfixmodus und eigener Präfix werden lokal gespeichert.
+- Export mit `video.videoWidth × video.videoHeight`; die Videofläche wird nicht auf die Browser-Viewportgröße herunterskaliert.
+- FPS, Präfixmodus, eigener Präfix und Format werden lokal gespeichert.
 
 ## Installation
 
@@ -43,7 +44,7 @@ Erweiterung für Chrome und andere Chromium-Browser zum Speichern des aktuell au
 1. FPS des Videos eintragen (z. B. 25, 29.97, 30, 50 oder 60).
 2. Die gewünschte Frame-Nummer eintragen. Die Nummerierung beginnt bei 0.
 3. **Frame anspringen** anklicken oder mit `−1 Frame` / `+1 Frame` schrittweise navigieren.
-4. Präfixquelle **Videotitel** oder **Eigener Präfix** auswählen.
+4. Präfixquelle **Videotitel** oder **Eigener Präfix** und das Format **PNG**, **JPG** oder **WebP** auswählen.
 5. **Snapshot speichern** anklicken.
 
 Beispiel: `Wiesel_TOW_Driver_frame_000142.png`
@@ -60,7 +61,7 @@ Beispiel: `Wiesel_TOW_Driver_frame_000142.png`
 
 - `activeTab`: Zugriff auf den vom Benutzer geöffneten Tab nach Klick auf die Erweiterung.
 - `scripting`: Erkennen und Auslesen des aktiven HTML5-Videos.
-- `downloads`: PNG-Datei herunterladen.
+- `downloads`: Bilddatei herunterladen.
 - `storage`: lokale Speicherung der Einstellungen.
 
 ## Unterstützung

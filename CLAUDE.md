@@ -1,6 +1,6 @@
 # Frame Snapshot – Hinweise für Agenten
 
-Erweiterung für Chromium-Browser (Manifest V3) ohne Build und ohne Abhängigkeiten. Sie speichert den aktuellen Frame eines HTML5-Videos als PNG. Funktionen und Bedienung stehen in `README.md`.
+Erweiterung für Chromium-Browser (Manifest V3) ohne Build und ohne Abhängigkeiten. Sie speichert den aktuellen Frame eines HTML5-Videos als PNG, JPG oder WebP. Funktionen und Bedienung stehen in `README.md`.
 
 ## Aufbau
 - Die gesamte Logik liegt im Popup (`popup.js`). Es gibt keinen Service-Worker und kein Content-Script.

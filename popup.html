@@ -12,7 +12,7 @@
       <div class="logo">FS</div>
       <div>
         <h1>Frame Snapshot</h1>
-        <p>Videoframe als PNG speichern</p>
+        <p>Videoframe als PNG, JPG oder WebP speichern</p>
       </div>
     </header>
 
@@ -33,6 +33,11 @@
         <span>Eigener Präfix</span>
         <input id="customPrefix" type="text" maxlength="100" placeholder="z. B. Wiesel_TOW_Driver">
       </label>
+      <div class="segmented segmented-3" role="group" aria-label="Dateiformat">
+        <button id="format-png" class="segment active" type="button" title="Verlustfrei">PNG</button>
+        <button id="format-jpg" class="segment" type="button" title="Verlustbehaftet, Qualität 95 %">JPG</button>
+        <button id="format-webp" class="segment" type="button" title="Verlustbehaftet, Qualität 95 %">WebP</button>
+      </div>
       <div id="filenamePreview" class="filename-preview">Videotitel_frame_000000.png</div>
     </section>
 
@@ -63,7 +68,7 @@
     <div id="status" class="status" role="status" aria-live="polite">Video wird geprüft …</div>
 
     <footer>
-      PNG · native Videopixel · kein Screenshot des Browserfensters
+      PNG/JPG/WebP · native Videopixel · kein Screenshot des Browserfensters
       <a class="kofi" href="https://ko-fi.com/F1F4LMSD0" target="_blank" rel="noopener noreferrer">☕ Support me on Ko-fi</a>
     </footer>
   </main>

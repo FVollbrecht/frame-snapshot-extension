@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Frame Snapshot",
   "version": "1.0.0",
-  "description": "Speichert Videoframes als PNG mit Frame-Nummer im Dateinamen.",
+  "description": "Speichert Videoframes als PNG, JPG oder WebP mit Frame-Nummer im Dateinamen.",
   "permissions": ["activeTab", "scripting", "downloads", "storage"],
   "action": {
     "default_title": "Frame Snapshot",

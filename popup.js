@@ -5,8 +5,20 @@ const state = {
   frameId: null,
   video: null,
   prefixMode: "title",
+  format: "png",
   busy: false
 };
+
+// Exportformate. JPG und WebP werden verlustbehaftet mit hoher Qualität kodiert.
+const FORMATS = {
+  png: { label: "PNG", mime: "image/png", ext: "png", quality: undefined },
+  jpg: { label: "JPG", mime: "image/jpeg", ext: "jpg", quality: 0.95 },
+  webp: { label: "WebP", mime: "image/webp", ext: "webp", quality: 0.95 }
+};
+
+function currentFormat() {
+  return FORMATS[state.format] || FORMATS.png;
+}
 
 function setStatus(message, kind = "") {
   const el = $("status");
@@ -38,12 +50,12 @@ function selectedFrame() {
 
 function updateFilenamePreview() {
   const frame = String(selectedFrame()).padStart(6, "0");
-  $("filenamePreview").textContent = `${currentPrefix()}_frame_${frame}.png`;
+  $("filenamePreview").textContent = `${currentPrefix()}_frame_${frame}.${currentFormat().ext}`;
 }
 
 function setBusy(value) {
   state.busy = value;
-  for (const id of ["refreshBtn", "titleModeBtn", "customModeBtn", "fpsInput", "frameInput", "prevFrameBtn", "seekBtn", "nextFrameBtn", "captureBtn", "customPrefix"]) {
+  for (const id of ["refreshBtn", "titleModeBtn", "customModeBtn", "fpsInput", "frameInput", "prevFrameBtn", "seekBtn", "nextFrameBtn", "captureBtn", "customPrefix", ...Object.keys(FORMATS).map(key => `format-${key}`)]) {
     const el = $(id);
     if (el) el.disabled = value || (id === "captureBtn" && !state.video);
   }
@@ -241,13 +253,15 @@ async function videoWorker(command, options) {
 
       let dataUrl;
       try {
-        dataUrl = canvas.toDataURL("image/png");
+        dataUrl = canvas.toDataURL(options.mime || "image/png", options.quality);
       } catch (error) {
         throw new Error("Der Videoplayer blockiert den Canvas-Export (Cross-Origin/DRM). Für dieses Video kann die native Frame-Auflösung nicht direkt exportiert werden.");
       }
 
-      if (!dataUrl || !dataUrl.startsWith("data:image/png;base64,")) {
-        throw new Error("PNG-Export fehlgeschlagen.");
+      // Unterstützt der Browser ein Format nicht, liefert toDataURL stillschweigend PNG.
+      const mime = options.mime || "image/png";
+      if (!dataUrl || !dataUrl.startsWith(`data:${mime};base64,`)) {
+        throw new Error(`Export als ${mime} wird von diesem Browser nicht unterstützt.`);
       }
 
       return {
@@ -407,13 +421,14 @@ async function saveSnapshot() {
   }
 
   setBusy(true);
-  setStatus(`Erzeuge PNG für Frame ${frame} …`);
+  const format = currentFormat();
+  setStatus(`Erzeuge ${format.label} für Frame ${frame} …`);
   try {
-    const result = await runWorker("capture", { frame, fps });
+    const result = await runWorker("capture", { frame, fps, mime: format.mime, quality: format.quality });
     const actualFrame = Number.isFinite(result.actualFrame) ? result.actualFrame : frame;
     const prefix = currentPrefix();
     const framePart = String(actualFrame).padStart(6, "0");
-    const filename = `${prefix}_frame_${framePart}.png`;
+    const filename = `${prefix}_frame_${framePart}.${format.ext}`;
 
     const response = await fetch(result.dataUrl);
     const blob = await response.blob();
@@ -446,11 +461,21 @@ function setPrefixMode(mode) {
   saveSettings();
 }
 
+function setFormat(format, persist = true) {
+  state.format = FORMATS[format] ? format : "png";
+  for (const key of Object.keys(FORMATS)) {
+    $(`format-${key}`).classList.toggle("active", key === state.format);
+  }
+  updateFilenamePreview();
+  if (persist) saveSettings();
+}
+
 async function saveSettings() {
   try {
     await chrome.storage.local.set({
       fps: Number($("fpsInput").value) || 30,
       prefixMode: state.prefixMode,
+      format: state.format,
       customPrefix: $("customPrefix").value
     });
   } catch (_) {}
@@ -458,14 +483,18 @@ async function saveSettings() {
 
 async function loadSettings() {
   try {
-    const settings = await chrome.storage.local.get(["fps", "prefixMode", "customPrefix"]);
+    const settings = await chrome.storage.local.get(["fps", "prefixMode", "format", "customPrefix"]);
     $("fpsInput").value = String(settings.fps || 30);
     $("customPrefix").value = settings.customPrefix || "";
+    setFormat(settings.format, false);
     setPrefixMode(settings.prefixMode === "custom" ? "custom" : "title");
   } catch (_) {}
 }
 
 $("titleModeBtn").addEventListener("click", () => setPrefixMode("title"));
+for (const key of Object.keys(FORMATS)) {
+  $(`format-${key}`).addEventListener("click", () => setFormat(key));
+}
 $("customModeBtn").addEventListener("click", () => setPrefixMode("custom"));
 $("customPrefix").addEventListener("input", () => { updateFilenamePreview(); saveSettings(); });
 $("fpsInput").addEventListener("change", async () => {
