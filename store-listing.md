@@ -3,7 +3,7 @@
 Texte und Angaben zum Einfügen ins Chrome Web Store Developer Dashboard. Das Edge Partner Center fragt fast dieselben Felder ab.
 Upload-Paket: Die `manifest.json` muss im ZIP ganz oben liegen. Deshalb hier ohne `--prefix` (anders als das Installations-ZIP in `CLAUDE.md`):
 ```
-git archive --format=zip -o dist/frame-snapshot-extension-<version>-store.zip HEAD manifest.json popup.html popup.css popup.js icons README.md
+git archive --format=zip -o dist/frame-snapshot-extension-<version>-store.zip HEAD manifest.json _locales popup.html popup.css popup.js icons README.md
 ```
 Die Version im Manifest muss bei jedem Upload höher sein als die zuletzt veröffentlichte.
 
