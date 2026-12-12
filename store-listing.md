@@ -9,9 +9,9 @@ Die Version im Manifest muss bei jedem Upload höher sein als die zuletzt veröf
 
 ## Store-Eintrag (Reiter „Store listing“)
 
-**Sprache:** Deutsch. Ohne `_locales/` im Paket gibt es nur diese eine Sprache für den Eintrag.
+**Sprachen:** Deutsch und Englisch. Seit 1.3.0 liegt `_locales/` im Paket, deshalb bietet das Dashboard für jede Sprache einen eigenen Eintrag an (Sprachauswahl oben im Reiter „Store listing“). Standardsprache ist Englisch (`default_locale`). Die englischen Texte stehen unten unter „Store-Eintrag Englisch“.
 
-**Kurzbeschreibung** (kommt aus `description` im Manifest, max. 132 Zeichen):
+**Kurzbeschreibung** (kommt aus `extDescription` in `_locales/de/messages.json`, max. 132 Zeichen):
 > Speichert Videoframes als PNG, JPG oder WebP mit Frame-Nummer im Dateinamen.
 
 **Kategorie:** Productivity → Tools (Alternative: Lifestyle → Art & Design)
@@ -63,6 +63,66 @@ Nur eigene oder frei lizenzierte Videos zeigen (z. B. Blender-Open-Movies wie �
 - Offizielle URL / Homepage: GitHub-Repo, falls öffentlich
 - Support-URL: GitHub Issues oder Ko-fi-Seite
 - Ausgereifter Inhalt: nein
+
+## Store-Eintrag Englisch
+
+Im Dashboard die Sprache „English“ wählen und diese Texte einsetzen. Kategorie und Datenschutzangaben gelten für alle Sprachen gemeinsam.
+
+**Kurzbeschreibung** (kommt aus `extDescription` in `_locales/en/messages.json`, max. 132 Zeichen):
+> Saves video frames as PNG, JPG or WebP with the frame number in the filename.
+
+**Ausführliche Beschreibung:**
+
+```
+Frame Snapshot saves exactly the HTML5 video frame you need: at full video resolution, as PNG, JPG or WebP, with the frame number in the filename.
+
+Made for reference collections, storyboards, animation studies, tutorials and anyone who wants precise stills instead of screenshots.
+
+FEATURES
+• Detects the video in the current tab, including iframes from the same website
+• Frame-accurate navigation: ±1 frame, jump to an exact frame number
+• Enter the frame rate or measure it automatically (e.g. 23.976, 25, 29.97, 60)
+• Export at native video resolution, not window size
+• Formats: PNG (lossless), JPG and WebP
+• Copy to the clipboard, e.g. straight into PureRef or an image editor
+• Filename from the video title or a custom prefix, e.g. Title_frame_000142.png
+• YouTube: optionally switches to the highest available resolution before saving (can be turned off)
+• Keyboard: ← / → previous/next frame, Enter saves, C copies
+• Interface in English and German
+
+PRIVACY
+The extension does not collect or send any data. It only works in the tab where you click it. Only your settings are stored, locally in the browser.
+
+LIMITATIONS
+• DRM-protected videos (e.g. Netflix) and videos with cross-origin protection cannot be exported. This is intentionally not bypassed.
+• Embedded third-party players (e.g. a YouTube video on another website) are not accessible. Open the video on the provider's own site instead.
+• Frame numbers are exact for videos with a constant frame rate and an approximation for variable frame rates.
+```
+
+**Grafiken:**
+| Feld | Datei |
+|---|---|
+| Store-Icon | `icons/icon128.png` (ohne Text, für beide Sprachen) |
+| Screenshot | `store/screenshot-1-1280x800-en.png` |
+| Kleine Werbekachel | `store/promo-small-440x280-en.png` |
+
+Neu rendern (Quellen nicht versioniert): `sh store/screenshot-src/render.sh en` und `python store/promo.py store/promo-small-440x280-en.png en`.
+
+**Einzelzweck (Single purpose), falls das Dashboard ihn auf Englisch verlangt:**
+> Saves individual frames of an HTML5 video in the current tab as an image file or copies them to the clipboard.
+
+**Privacy policy (englische Fassung):**
+
+```
+Privacy Policy – Frame Snapshot
+
+Frame Snapshot does not collect, store or transmit any personal data.
+The extension only accesses the tab in which it is clicked, and only to read the video image there. Images are saved locally or copied to the clipboard and never leave your computer.
+Only settings (frame rate, prefix, format, quality switch) are stored, locally in the browser via chrome.storage.local.
+There is no analytics, no tracking and no connection to any server of the developer.
+
+Contact: <email or GitHub Issues link>
+```
 
 ## Datenschutz (Reiter „Privacy“)
 
