@@ -12,74 +12,74 @@
       <div class="logo">FS</div>
       <div>
         <h1>Frame Snapshot</h1>
-        <p>Videoframe als PNG, JPG oder WebP speichern</p>
+        <p data-i18n="subtitle">Videoframe als PNG, JPG oder WebP speichern</p>
       </div>
     </header>
 
     <section class="video-card">
-      <div class="section-label">AKTIVES VIDEO</div>
-      <div id="videoTitle" class="video-title">Video wird gesucht …</div>
-      <div id="videoMeta" class="video-meta">Auflösung und Position werden ermittelt.</div>
-      <button id="refreshBtn" class="button button-secondary button-small" type="button">Video neu erkennen</button>
+      <div class="section-label" data-i18n="activeVideo">AKTIVES VIDEO</div>
+      <div id="videoTitle" class="video-title" data-i18n="searchingVideo">Video wird gesucht …</div>
+      <div id="videoMeta" class="video-meta" data-i18n="detectingMeta">Auflösung und Position werden ermittelt.</div>
+      <button id="refreshBtn" class="button button-secondary button-small" type="button" data-i18n="refreshBtn">Video neu erkennen</button>
     </section>
 
     <section class="section">
-      <div class="section-label">DATEINAME</div>
-      <div class="segmented" role="group" aria-label="Präfixquelle">
-        <button id="titleModeBtn" class="segment active" type="button">Videotitel</button>
-        <button id="customModeBtn" class="segment" type="button">Eigener Präfix</button>
+      <div class="section-label" data-i18n="filenameLabel">DATEINAME</div>
+      <div class="segmented" role="group" aria-label="Präfixquelle" data-i18n-aria-label="prefixSource">
+        <button id="titleModeBtn" class="segment active" type="button" data-i18n="titleMode">Videotitel</button>
+        <button id="customModeBtn" class="segment" type="button" data-i18n="customMode">Eigener Präfix</button>
       </div>
       <label id="customPrefixWrap" class="field hidden">
-        <span>Eigener Präfix</span>
-        <input id="customPrefix" type="text" maxlength="100" placeholder="z. B. Wiesel_TOW_Driver">
+        <span data-i18n="customMode">Eigener Präfix</span>
+        <input id="customPrefix" type="text" maxlength="100" placeholder="z. B. Wiesel_TOW_Driver" data-i18n-placeholder="customPlaceholder">
       </label>
-      <div class="segmented segmented-3" role="group" aria-label="Dateiformat">
-        <button id="format-png" class="segment active" type="button" title="Verlustfrei">PNG</button>
-        <button id="format-jpg" class="segment" type="button" title="Verlustbehaftet, Qualität 95 %">JPG</button>
-        <button id="format-webp" class="segment" type="button" title="Verlustbehaftet, Qualität 95 %">WebP</button>
+      <div class="segmented segmented-3" role="group" aria-label="Dateiformat" data-i18n-aria-label="fileFormat">
+        <button id="format-png" class="segment active" type="button" title="Verlustfrei" data-i18n-title="lossless">PNG</button>
+        <button id="format-jpg" class="segment" type="button" title="Verlustbehaftet, Qualität 95 %" data-i18n-title="lossy">JPG</button>
+        <button id="format-webp" class="segment" type="button" title="Verlustbehaftet, Qualität 95 %" data-i18n-title="lossy">WebP</button>
       </div>
       <div id="filenamePreview" class="filename-preview">Videotitel_frame_000000.png</div>
-      <label class="check" title="Stellt den YouTube-Player vor dem Snapshot auf die höchste verfügbare Auflösung. Die Umstellung bleibt für dieses Video bestehen.">
+      <label class="check" title="Stellt den YouTube-Player vor dem Snapshot auf die höchste verfügbare Auflösung. Die Umstellung bleibt für dieses Video bestehen." data-i18n-title="maxQualityTitle">
         <input id="maxQualityInput" type="checkbox" checked>
-        <span>Höchste Qualität (YouTube)</span>
+        <span data-i18n="maxQuality">Höchste Qualität (YouTube)</span>
       </label>
     </section>
 
     <section class="section">
-      <div class="section-label">FRAME-STEUERUNG</div>
+      <div class="section-label" data-i18n="frameControl">FRAME-STEUERUNG</div>
       <div class="two-columns">
         <div class="field">
-          <label for="fpsInput">Bildrate (FPS)</label>
+          <label for="fpsInput" data-i18n="fpsLabel">Bildrate (FPS)</label>
           <div class="input-with-button">
             <input id="fpsInput" type="number" min="1" max="240" step="0.001" value="30">
-            <button id="measureFpsBtn" class="button button-secondary button-small" type="button" title="Bildrate messen: das Video läuft dafür kurz an">Messen</button>
+            <button id="measureFpsBtn" class="button button-secondary button-small" type="button" title="Bildrate messen: das Video läuft dafür kurz an" data-i18n-title="measureTitle" data-i18n="measureBtn">Messen</button>
           </div>
         </div>
         <label class="field">
-          <span>Frame-Nummer (0-basiert)</span>
+          <span data-i18n="frameNumberLabel">Frame-Nummer (0-basiert)</span>
           <input id="frameInput" type="number" min="0" step="1" value="0">
         </label>
       </div>
       <div class="frame-buttons">
-        <button id="prevFrameBtn" class="button button-secondary" type="button" title="Ein Frame zurück">−1 Frame</button>
-        <button id="seekBtn" class="button button-secondary" type="button">Frame anspringen</button>
-        <button id="nextFrameBtn" class="button button-secondary" type="button" title="Ein Frame weiter">+1 Frame</button>
+        <button id="prevFrameBtn" class="button button-secondary" type="button" title="Ein Frame zurück" data-i18n-title="prevFrameTitle">−1 Frame</button>
+        <button id="seekBtn" class="button button-secondary" type="button" data-i18n="seekBtn">Frame anspringen</button>
+        <button id="nextFrameBtn" class="button button-secondary" type="button" title="Ein Frame weiter" data-i18n-title="nextFrameTitle">+1 Frame</button>
       </div>
-      <div id="seekInfo" class="hint">Frame-Nummer und FPS bestimmen die Zielposition. Für korrekte Frame-Zuordnung die tatsächliche Video-FPS eintragen oder messen.</div>
-      <div class="hint keys">Tasten: <kbd>←</kbd> <kbd>→</kbd> ein Frame · <kbd>Enter</kbd> Snapshot · <kbd>C</kbd> kopieren</div>
+      <div id="seekInfo" class="hint" data-i18n="seekInfoDefault">Frame-Nummer und FPS bestimmen die Zielposition. Für korrekte Frame-Zuordnung die tatsächliche Video-FPS eintragen oder messen.</div>
+      <div class="hint keys"><span data-i18n="keysLabel">Tasten:</span> <kbd>←</kbd> <kbd>→</kbd> <span data-i18n="keysFrame">ein Frame</span> · <kbd>Enter</kbd> <span data-i18n="keysSnapshot">Snapshot</span> · <kbd>C</kbd> <span data-i18n="keysCopy">kopieren</span></div>
     </section>
 
     <button id="captureBtn" class="button button-primary" type="button" disabled>
-      <span class="capture-icon">↓</span> Snapshot speichern
+      <span class="capture-icon">↓</span> <span data-i18n="captureBtn">Snapshot speichern</span>
     </button>
-    <button id="copyBtn" class="button button-secondary button-block" type="button" disabled title="Frame als PNG in die Zwischenablage kopieren, z. B. zum Einfügen in PureRef">
+    <button id="copyBtn" class="button button-secondary button-block" type="button" disabled title="Frame als PNG in die Zwischenablage kopieren, z. B. zum Einfügen in PureRef" data-i18n-title="copyTitle" data-i18n="copyBtn">
       In Zwischenablage kopieren (PNG)
     </button>
 
-    <div id="status" class="status" role="status" aria-live="polite">Video wird geprüft …</div>
+    <div id="status" class="status" role="status" aria-live="polite" data-i18n="statusChecking">Video wird geprüft …</div>
 
     <footer>
-      PNG/JPG/WebP · native Videopixel · kein Screenshot des Browserfensters
+      <span data-i18n="footer">PNG/JPG/WebP · native Videopixel · kein Screenshot des Browserfensters</span>
       <a class="kofi" href="https://ko-fi.com/F1F4LMSD0" target="_blank" rel="noopener noreferrer">☕ Support me on Ko-fi</a>
     </footer>
   </main>

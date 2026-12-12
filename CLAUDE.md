@@ -5,12 +5,13 @@ Erweiterung für Chromium-Browser (Manifest V3) ohne Build und ohne Abhängigkei
 ## Aufbau
 - Die gesamte Logik liegt im Popup (`popup.js`). Es gibt keinen Service-Worker und kein Content-Script.
 - `videoWorker()` wird bei jedem Aufruf über `chrome.scripting.executeScript({ func })` in den Tab eingeschleust. Die Funktion darf **keine äußeren Variablen oder Hilfsfunktionen** verwenden. Alles, was sie braucht, muss in ihr stehen, und Daten kommen nur über `args` hinein. Rückgabewerte müssen serialisierbar sein.
-- `videoWorker()` wirft nie nach außen, sondern gibt `{ ok, result | error, code }` zurück. Chrome reicht Exceptions aus eingeschleusten Funktionen nicht ans Popup weiter (in Chrome 131 getestet: es kam nur „Keine Antwort“ an).
+- `videoWorker()` wirft nie nach außen, sondern gibt `{ ok, result | error, code, subs }` zurück. Eigene Fehler erzeugt er mit `fail("<Schlüssel>", ...subs)`; `code` ist dabei ein Schlüssel aus `messages.json`, den das Popup mit `workerError()` übersetzt (im Tab gibt es kein `chrome.i18n`). Chrome reicht Exceptions aus eingeschleusten Funktionen nicht ans Popup weiter (in Chrome 131 getestet: es kam nur „Keine Antwort“ an).
 - `youtubeMaxQuality()` läuft mit `world: "MAIN"`, weil nur im Seitenkontext die Player-Funktionen von YouTube (`#movie_player.getAvailableQualityLevels` / `setPlaybackQualityRange`, nicht offiziell dokumentiert) erreichbar sind. Gleiche Regeln wie beim Worker. Scheitert sie, wird trotzdem gespeichert (in aktueller Qualität).
 - `measureFps` (im Worker) spielt das Video kurz ab, wertet `requestVideoFrameCallback` aus und stellt danach Pause, Position und Stummschaltung wieder her. Diese Wiederherstellung muss bei Änderungen erhalten bleiben.
 - `detectVideo()` sucht über alle Frames (`allFrames: true`) und merkt sich den besten Frame in `state.frameId`. `runWorker()` führt Seek und Capture dann nur in diesem Frame aus.
 - Es werden nur `chrome.*`-APIs verwendet, die in Chrome, Edge, Brave, Opera und Vivaldi verfügbar sind. Neue APIs oder Berechtigungen vorher auf Chromium-Kompatibilität prüfen und in der README unter „Berechtigungen“ nachtragen.
-- Die UI-Texte und die Doku sind auf Deutsch.
+- UI-Texte stehen nur in `_locales/de` und `_locales/en` (`messages.json`, Fallback `en` über `default_locale`). Im Popup per `t("<Schlüssel>", subs)`, in `popup.html` per `data-i18n` bzw. `data-i18n-title|placeholder|aria-label`. Neue Texte immer in beiden Sprachen anlegen; Ersetzungen brauchen benannte Platzhalter (`$p1$` mit `"content": "$1"`).
+- Die Doku ist auf Deutsch.
 
 ## Prüfen
 ```
@@ -21,7 +22,7 @@ Es gibt keine automatischen Tests. Verhaltensänderungen werden von Hand geprüf
 
 Installations-ZIP (nur der committete Stand, ohne Doku für Agenten):
 ```
-git archive --format=zip --prefix=frame-snapshot-extension/ -o dist/frame-snapshot-extension-<version>.zip HEAD manifest.json popup.html popup.css popup.js icons README.md
+git archive --format=zip --prefix=frame-snapshot-extension/ -o dist/frame-snapshot-extension-<version>.zip HEAD manifest.json _locales popup.html popup.css popup.js icons README.md
 ```
 
 ## Bekannte Grenzen

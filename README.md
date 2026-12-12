@@ -15,6 +15,7 @@ Erweiterung für Chrome und andere Chromium-Browser zum Speichern des aktuell au
 - Export mit `video.videoWidth × video.videoHeight`; die Videofläche wird nicht auf die Browser-Viewportgröße herunterskaliert.
 - **Höchste Qualität (YouTube):** Vor dem Snapshot stellt die Erweiterung den YouTube-Player auf die höchste verfügbare Auflösung (z. B. 2160p), unabhängig von der Einstellung im Player. Der Snapshot dauert dadurch einige Sekunden länger. Die Umstellung bleibt für das aktuelle Video bestehen und ändert nicht die YouTube-Einstellungen. Der Schalter lässt sich im Popup abschalten.
 - FPS, Präfixmodus, eigener Präfix, Format und der Qualitätsschalter werden lokal gespeichert.
+- Oberfläche auf Deutsch und Englisch, je nach Sprache des Browsers. Bei anderen Browsersprachen erscheint Englisch.
 
 ## Installation
 

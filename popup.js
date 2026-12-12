@@ -1,5 +1,21 @@
 const $ = (id) => document.getElementById(id);
 
+// Übersetzter Text aus _locales/<Sprache>/messages.json. Ersetzungen werden zu Strings.
+function t(key, subs = []) {
+  return chrome.i18n.getMessage(key, [].concat(subs).map(String)) || key;
+}
+
+// Statische Texte im Popup: data-i18n setzt den Text, data-i18n-<attr> das Attribut.
+function localizePage() {
+  document.documentElement.lang = chrome.i18n.getUILanguage();
+  for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
+  for (const attr of ["title", "placeholder", "aria-label"]) {
+    const dataKey = "i18n" + attr.replace(/(^|-)(\w)/g, (_m, _d, c) => c.toUpperCase());
+    for (const el of document.querySelectorAll(`[data-i18n-${attr}]`)) el.setAttribute(attr, t(el.dataset[dataKey]));
+  }
+}
+localizePage();
+
 const state = {
   tabId: null,
   frameId: null,
@@ -64,17 +80,18 @@ function setBusy(value) {
 
 async function getActiveTab() {
   const tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-  if (!tabs.length || !tabs[0].id) throw new Error("Kein aktiver Browser-Tab gefunden.");
-  if (!/^https?:/i.test(tabs[0].url || "")) throw new Error("Diese Seite kann nicht ausgelesen werden. Öffne zuerst eine normale http(s)-Videoseite.");
+  if (!tabs.length || !tabs[0].id) throw new Error(t("errNoTab"));
+  if (!/^https?:/i.test(tabs[0].url || "")) throw new Error(t("errUnsupportedPage"));
   return tabs[0];
 }
 
 // Diese Funktion wird vollständig in den aktiven Tab (ggf. in jeden Frame) injiziert.
 // Sie muss deshalb ohne äußere Variablen auskommen.
-// Ergebnis ist immer { ok: true, result } oder { ok: false, error, code }, damit Fehlermeldungen
-// unabhängig vom Browser zuverlässig im Popup ankommen.
+// Ergebnis ist immer { ok: true, result } oder { ok: false, error, code, subs }, damit Fehlermeldungen
+// unabhängig vom Browser zuverlässig im Popup ankommen. chrome.i18n gibt es im Tab nicht: Eigene Fehler
+// tragen deshalb als code den Schlüssel aus messages.json, das Popup übersetzt sie (workerError).
 async function videoWorker(command, options) {
-  const fail = (message, code = "ERROR") => Object.assign(new Error(message), { code });
+  const fail = (code, ...subs) => Object.assign(new Error(code), { code, subs });
 
   // Nicht zugängliche (fremde) Frames dieses Dokuments, für eine verständliche Fehlermeldung.
   const embeddedOrigins = () => {
@@ -95,6 +112,7 @@ async function videoWorker(command, options) {
       ok: false,
       error: String(error?.message || error),
       code: error?.code || "ERROR",
+      subs: error?.subs || [],
       origin: location.origin,
       embeddedOrigins: embeddedOrigins()
     };
@@ -115,7 +133,7 @@ async function videoWorker(command, options) {
       .filter(v => v instanceof HTMLVideoElement && v.videoWidth > 0 && v.videoHeight > 0 && v.readyState >= 2);
 
     if (!videos.length) {
-      throw fail("Kein geladenes Video gefunden. Starte die Videowiedergabe kurz oder warte, bis das Video geladen ist.", "NO_VIDEO");
+      throw fail("errNoVideo");
     }
 
     const scored = videos.map(video => {
@@ -181,8 +199,8 @@ async function videoWorker(command, options) {
           error ? reject(error) : resolve();
         };
         const onSeeked = () => finish();
-        const onError = () => finish(new Error("Video-Seek fehlgeschlagen."));
-        const timer = setTimeout(() => finish(new Error("Zeitüberschreitung beim Anspringen des Frames.")), 8000);
+        const onError = () => finish(fail("errSeekFailed"));
+        const timer = setTimeout(() => finish(fail("errSeekTimeout")), 8000);
         video.addEventListener("seeked", onSeeked, { once: true });
         video.addEventListener("error", onError, { once: true });
         try { video.currentTime = targetTime; }
@@ -219,7 +237,7 @@ async function videoWorker(command, options) {
     // aufeinanderfolgend präsentierter Frames auswerten. Danach Ausgangszustand wiederherstellen.
     if (command === "measureFps") {
       if (typeof video.requestVideoFrameCallback !== "function") {
-        throw fail("Dieser Browser kann die Bildrate nicht messen (requestVideoFrameCallback fehlt).");
+        throw fail("errFpsUnsupported");
       }
       const wasPaused = video.paused;
       const wasMuted = video.muted;
@@ -233,7 +251,7 @@ async function videoWorker(command, options) {
             // Autoplay-Richtlinie: stumm erneut versuchen, Ton wird danach wiederhergestellt.
             video.muted = true;
             try { await video.play(); }
-            catch (_) { throw fail("Das Video ließ sich für die Messung nicht abspielen. Starte es kurz von Hand und messe erneut."); }
+            catch (_) { throw fail("errPlayFailed"); }
           }
         }
         await new Promise(resolve => {
@@ -261,7 +279,7 @@ async function videoWorker(command, options) {
       }
 
       if (deltas.length < 8) {
-        throw fail("Zu wenige Frames für eine Messung. Prüfe, ob das Video abspielt, und versuche es erneut.");
+        throw fail("errTooFewFrames");
       }
       const sorted = [...deltas].sort((a, b) => a - b);
       const median = sorted[Math.floor(sorted.length / 2)];
@@ -276,15 +294,15 @@ async function videoWorker(command, options) {
     }
 
     if (command === "seek" || command === "capture") {
-      if (!validFps) throw new Error("Bitte eine gültige Bildrate zwischen 1 und 240 FPS eintragen.");
+      if (!validFps) throw fail("errInvalidFps");
       const requestedFrame = Number(options.frame);
-      if (!Number.isSafeInteger(requestedFrame) || requestedFrame < 0) throw new Error("Die Frame-Nummer muss eine ganze Zahl ab 0 sein.");
+      if (!Number.isSafeInteger(requestedFrame) || requestedFrame < 0) throw fail("errInvalidFrame");
 
       // Ein Viertel-Frame nach dem Beginn zielt bei CFR-Material in das Zeitintervall des gewünschten Frames.
       // Bei VFR-Material bleibt eine FPS-basierte Frame-Nummer nur eine Näherung.
       const targetTime = requestedFrame === 0 ? 0 : (requestedFrame + 0.25) / fps;
       if (Number.isFinite(video.duration) && targetTime >= video.duration) {
-        throw new Error(`Frame liegt außerhalb des Videos (Dauer: ${video.duration.toFixed(3)} s).`);
+        throw fail("errOutOfRange", video.duration.toFixed(3));
       }
 
       video.pause();
@@ -303,26 +321,26 @@ async function videoWorker(command, options) {
       // Native dekodierte Pixelgröße verwenden; kein Downscaling auf die Browser-Viewportgröße.
       const width = video.videoWidth;
       const height = video.videoHeight;
-      if (!width || !height) throw new Error("Das Video liefert keine gültige native Auflösung.");
+      if (!width || !height) throw fail("errNoResolution");
 
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;
       const context = canvas.getContext("2d", { alpha: false, willReadFrequently: false });
-      if (!context) throw new Error("Canvas konnte nicht initialisiert werden.");
+      if (!context) throw fail("errNoCanvas");
       context.drawImage(video, 0, 0, width, height);
 
       let dataUrl;
       try {
         dataUrl = canvas.toDataURL(options.mime || "image/png", options.quality);
       } catch (error) {
-        throw new Error("Der Videoplayer blockiert den Canvas-Export (Cross-Origin/DRM). Für dieses Video kann die native Frame-Auflösung nicht direkt exportiert werden.");
+        throw fail("errCanvasBlocked");
       }
 
       // Unterstützt der Browser ein Format nicht, liefert toDataURL stillschweigend PNG.
       const mime = options.mime || "image/png";
       if (!dataUrl || !dataUrl.startsWith(`data:${mime};base64,`)) {
-        throw new Error(`Export als ${mime} wird von diesem Browser nicht unterstützt.`);
+        throw fail("errMimeUnsupported", mime);
       }
 
       return {
@@ -337,7 +355,7 @@ async function videoWorker(command, options) {
       };
     }
 
-    throw new Error("Unbekannter Befehl.");
+    throw fail("errUnknownCommand");
   }
 }
 
@@ -404,10 +422,16 @@ async function ensureTabId() {
   return state.tabId;
 }
 
+// Fehlertext zu einer Worker-Antwort: eigene Fehler über ihren Schlüssel, fremde (z. B. DOMException) im Original.
+function workerError(payload) {
+  if (typeof payload.code === "string" && payload.code.startsWith("err")) return t(payload.code, payload.subs);
+  return payload.error || t("errUnknownWorker");
+}
+
 function unwrapWorkerResult(entry) {
   const payload = entry?.result;
-  if (!payload) throw new Error("Keine Antwort vom Videotab erhalten.");
-  if (!payload.ok) throw new Error(payload.error || "Unbekannter Fehler im Videotab.");
+  if (!payload) throw new Error(t("errNoResponse"));
+  if (!payload.ok) throw new Error(workerError(payload));
   return payload.result;
 }
 
@@ -449,24 +473,25 @@ async function detectVideo(options) {
   }
 
   state.frameId = null;
-  const realError = failures.find(f => f.code !== "NO_VIDEO");
-  if (realError) throw new Error(realError.error);
+  const realError = failures.find(f => f.code !== "errNoVideo");
+  if (realError) throw new Error(workerError(realError));
 
   const reached = new Set(failures.map(f => f.origin));
   const unreachable = [...new Set(failures.flatMap(f => f.embeddedOrigins || []))]
     .filter(origin => !reached.has(origin));
   if (unreachable.length) {
     const hosts = unreachable.map(origin => new URL(origin).host).join(", ");
-    throw new Error(`Kein zugängliches Video gefunden. Die Seite bettet Inhalte von ${hosts} ein; darauf hat die Erweiterung keinen Zugriff. Öffne das Video direkt auf der Seite des Anbieters.`);
+    throw new Error(t("errNoAccessibleVideo", hosts));
   }
-  throw new Error(failures[0]?.error || "Kein geladenes Video gefunden.");
+  throw new Error(failures[0] ? workerError(failures[0]) : t("errNoVideo"));
 }
 
 function displayVideoInfo(info) {
   state.video = info;
-  $("videoTitle").textContent = info.title || "Unbenanntes Video";
-  const durationText = info.duration == null ? "Dauer unbekannt" : `${formatTime(info.duration)} Laufzeit`;
-  $("videoMeta").textContent = `${info.width} × ${info.height} px · ${durationText} · ${info.videoCount || 1} Videoelement(e)${info.inSubframe ? " · in eingebettetem Frame" : ""}`;
+  $("videoTitle").textContent = info.title || t("unnamedVideo");
+  const durationText = info.duration == null ? t("durationUnknown") : t("durationRuntime", formatTime(info.duration));
+  const meta = t("videoMeta", [info.width, info.height, durationText, info.videoCount || 1]);
+  $("videoMeta").textContent = info.inSubframe ? `${meta} · ${t("inSubframe")}` : meta;
   if (Number.isFinite(info.actualFrame)) $("frameInput").value = String(info.actualFrame);
   updateFilenamePreview();
   $("captureBtn").disabled = false;
@@ -484,17 +509,18 @@ function formatTime(seconds) {
 
 async function refreshVideo() {
   setBusy(true);
-  setStatus("Suche aktives Video …");
+  setStatus(t("statusSearching"));
   try {
     const info = await detectVideo({ fps: Number($("fpsInput").value) || 30 });
     displayVideoInfo(info);
-    const frameLabel = Number.isFinite(info.actualFrame) ? ` · aktuelles Frame ca. ${info.actualFrame}` : "";
-    setStatus(`Video erkannt. Exportgröße: ${info.width} × ${info.height} Pixel${frameLabel}.`, "success");
+    setStatus(Number.isFinite(info.actualFrame)
+      ? t("statusDetectedFrame", [info.width, info.height, info.actualFrame])
+      : t("statusDetected", [info.width, info.height]), "success");
     updateFilenamePreview();
   } catch (error) {
     state.video = null;
-    $("videoTitle").textContent = "Kein Video erkannt";
-    $("videoMeta").textContent = "Öffne eine Seite mit einem geladenen HTML5-Video.";
+    $("videoTitle").textContent = t("noVideoDetected");
+    $("videoMeta").textContent = t("openVideoPage");
     $("captureBtn").disabled = true;
     $("copyBtn").disabled = true;
     setStatus(error.message || String(error), "error");
@@ -506,18 +532,18 @@ async function refreshVideo() {
 async function seekToFrame(frame) {
   const fps = Number($("fpsInput").value);
   if (!Number.isFinite(fps) || fps <= 0 || fps > 240) {
-    setStatus("FPS muss zwischen 1 und 240 liegen.", "error");
+    setStatus(t("fpsRange"), "error");
     return null;
   }
   setBusy(true);
-  setStatus(`Springe zu Frame ${frame} …`);
+  setStatus(t("seekingTo", frame));
   try {
     const result = await runWorker("seek", { frame, fps });
     displayVideoInfo({ ...state.video, ...result, fps });
     $("frameInput").value = String(Number.isFinite(result.actualFrame) ? result.actualFrame : frame);
     const mismatch = Number.isFinite(result.actualFrame) && result.actualFrame !== frame
-      ? `Browser landete bei Frame ${result.actualFrame} statt ${frame}.`
-      : `Frame ${frame} angesprungen (${formatTime(result.mediaTime)}).`;
+      ? t("seekMismatch", [result.actualFrame, frame])
+      : t("seekDone", [frame, formatTime(result.mediaTime)]);
     $("seekInfo").textContent = mismatch;
     setStatus(mismatch, Number.isFinite(result.actualFrame) && result.actualFrame !== frame ? "error" : "success");
     updateFilenamePreview();
@@ -534,7 +560,7 @@ async function saveSnapshot() {
   const fps = Number($("fpsInput").value);
   const frame = selectedFrame();
   if (!Number.isFinite(fps) || fps <= 0 || fps > 240) {
-    setStatus("FPS muss zwischen 1 und 240 liegen.", "error");
+    setStatus(t("fpsRange"), "error");
     return;
   }
 
@@ -543,13 +569,13 @@ async function saveSnapshot() {
   try {
     let qualityNote = "";
     if (state.maxQuality) {
-      setStatus("Prüfe YouTube-Qualität …");
+      setStatus(t("ytChecking"));
       const yt = await maximizeYoutubeQuality();
       const label = YT_QUALITY_LABELS[yt?.quality] || yt?.quality;
-      if (yt?.changed) qualityNote = ` YouTube-Qualität auf ${label} umgestellt.`;
-      else if (yt?.timedOut) qualityNote = ` YouTube hat nicht rechtzeitig auf ${label} umgeschaltet; gespeichert in der aktuellen Qualität.`;
+      if (yt?.changed) qualityNote = " " + t("ytChanged", label);
+      else if (yt?.timedOut) qualityNote = " " + t("ytTimeoutSaved", label);
     }
-    setStatus(`Erzeuge ${format.label} für Frame ${frame} …`);
+    setStatus(t("creating", [format.label, frame]));
     const result = await runWorker("capture", { frame, fps, mime: format.mime, quality: format.quality });
     displayVideoInfo({ ...state.video, width: result.width, height: result.height, actualFrame: result.actualFrame });
     const actualFrame = Number.isFinite(result.actualFrame) ? result.actualFrame : frame;
@@ -568,8 +594,8 @@ async function saveSnapshot() {
     });
     setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
 
-    const mismatch = actualFrame !== frame ? ` Angefordert: ${frame}, tatsächlich ermittelt: ${actualFrame}.` : "";
-    setStatus(`Gespeichert: ${filename} · ${result.width} × ${result.height} px.${mismatch}${qualityNote}`, actualFrame === frame ? "success" : "error");
+    const mismatch = actualFrame !== frame ? " " + t("frameMismatch", [frame, actualFrame]) : "";
+    setStatus(`${t("saved", [filename, result.width, result.height])}${mismatch}${qualityNote}`, actualFrame === frame ? "success" : "error");
     $("frameInput").value = String(actualFrame);
     updateFilenamePreview();
   } catch (error) {
@@ -587,7 +613,7 @@ function copySnapshot() {
   const fps = Number($("fpsInput").value);
   const frame = selectedFrame();
   if (!Number.isFinite(fps) || fps <= 0 || fps > 240) {
-    setStatus("FPS muss zwischen 1 und 240 liegen.", "error");
+    setStatus(t("fpsRange"), "error");
     return;
   }
 
@@ -597,13 +623,13 @@ function copySnapshot() {
   let qualityNote = "";
   const blobPromise = (async () => {
     if (state.maxQuality) {
-      setStatus("Prüfe YouTube-Qualität …");
+      setStatus(t("ytChecking"));
       const yt = await maximizeYoutubeQuality();
       const label = YT_QUALITY_LABELS[yt?.quality] || yt?.quality;
-      if (yt?.changed) qualityNote = ` YouTube-Qualität auf ${label} umgestellt.`;
-      else if (yt?.timedOut) qualityNote = ` YouTube hat nicht rechtzeitig auf ${label} umgeschaltet; kopiert in der aktuellen Qualität.`;
+      if (yt?.changed) qualityNote = " " + t("ytChanged", label);
+      else if (yt?.timedOut) qualityNote = " " + t("ytTimeoutCopied", label);
     }
-    setStatus(`Kopiere Frame ${frame} als PNG …`);
+    setStatus(t("copying", frame));
     captured = await runWorker("capture", { frame, fps, mime: "image/png" });
     const response = await fetch(captured.dataUrl);
     return response.blob();
@@ -620,13 +646,13 @@ function copySnapshot() {
   return write.then(() => {
     displayVideoInfo({ ...state.video, width: captured.width, height: captured.height, actualFrame: captured.actualFrame });
     const actualFrame = Number.isFinite(captured.actualFrame) ? captured.actualFrame : frame;
-    const mismatch = actualFrame !== frame ? ` Angefordert: ${frame}, tatsächlich ermittelt: ${actualFrame}.` : "";
-    setStatus(`Kopiert: Frame ${actualFrame} · ${captured.width} × ${captured.height} px. In PureRef mit Strg+V einfügen.${mismatch}${qualityNote}`, actualFrame === frame ? "success" : "error");
+    const mismatch = actualFrame !== frame ? " " + t("frameMismatch", [frame, actualFrame]) : "";
+    setStatus(`${t("copied", [actualFrame, captured.width, captured.height])}${mismatch}${qualityNote}`, actualFrame === frame ? "success" : "error");
     $("frameInput").value = String(actualFrame);
     updateFilenamePreview();
   }).catch(error => {
     const reason = captureError || error;
-    const message = captureError ? (reason.message || String(reason)) : `Kopieren in die Zwischenablage fehlgeschlagen: ${reason.message || reason}`;
+    const message = captureError ? (reason.message || String(reason)) : t("copyFailed", reason.message || reason);
     setStatus(message, "error");
   }).finally(() => setBusy(false));
 }
@@ -634,15 +660,15 @@ function copySnapshot() {
 async function measureFps() {
   if (!state.video) return;
   setBusy(true);
-  setStatus("Messe Bildrate … das Video läuft dafür kurz an.");
+  setStatus(t("measuring"));
   try {
     const result = await runWorker("measureFps");
     $("fpsInput").value = String(result.fps);
     saveSettings();
     const info = await detectVideo({ fps: result.fps });
     displayVideoInfo(info);
-    const hint = result.variable ? " Die Frameabstände schwanken; bei variabler Bildrate ist das nur ein Näherungswert." : "";
-    setStatus(`Bildrate gemessen: ${result.fps} FPS (Messwert ${result.raw.toFixed(3)} aus ${result.samples} Frames).${hint}`, result.variable ? "error" : "success");
+    const hint = result.variable ? " " + t("fpsVariable") : "";
+    setStatus(`${t("fpsMeasured", [result.fps, result.raw.toFixed(3), result.samples])}${hint}`, result.variable ? "error" : "success");
   } catch (error) {
     setStatus(error.message || String(error), "error");
   } finally {
@@ -750,8 +776,8 @@ document.addEventListener("keydown", event => {
     state.tabId = tab.id;
   } catch (error) {
     setStatus(error.message || String(error), "error");
-    $("videoTitle").textContent = "Nicht unterstützter Tab";
-    $("videoMeta").textContent = "Bitte eine normale Videoseite öffnen.";
+    $("videoTitle").textContent = t("unsupportedTab");
+    $("videoMeta").textContent = t("openNormalVideoPage");
     return;
   }
   await refreshVideo();

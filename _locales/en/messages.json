@@ -1,0 +1,399 @@
+{
+  "extName": {
+    "message": "Frame Snapshot"
+  },
+  "extDescription": {
+    "message": "Saves video frames as PNG, JPG or WebP with the frame number in the filename."
+  },
+  "subtitle": {
+    "message": "Save a video frame as PNG, JPG or WebP"
+  },
+  "activeVideo": {
+    "message": "ACTIVE VIDEO"
+  },
+  "searchingVideo": {
+    "message": "Looking for a video …"
+  },
+  "detectingMeta": {
+    "message": "Determining resolution and position."
+  },
+  "refreshBtn": {
+    "message": "Detect video again"
+  },
+  "filenameLabel": {
+    "message": "FILE NAME"
+  },
+  "prefixSource": {
+    "message": "Prefix source"
+  },
+  "titleMode": {
+    "message": "Video title"
+  },
+  "customMode": {
+    "message": "Custom prefix"
+  },
+  "customPlaceholder": {
+    "message": "e.g. Wiesel_TOW_Driver"
+  },
+  "fileFormat": {
+    "message": "File format"
+  },
+  "lossless": {
+    "message": "Lossless"
+  },
+  "lossy": {
+    "message": "Lossy, quality 95%"
+  },
+  "maxQuality": {
+    "message": "Highest quality (YouTube)"
+  },
+  "maxQualityTitle": {
+    "message": "Switches the YouTube player to the highest available resolution before the snapshot. The setting stays for this video."
+  },
+  "frameControl": {
+    "message": "FRAME CONTROL"
+  },
+  "fpsLabel": {
+    "message": "Frame rate (FPS)"
+  },
+  "measureBtn": {
+    "message": "Measure"
+  },
+  "measureTitle": {
+    "message": "Measure the frame rate: the video plays briefly"
+  },
+  "frameNumberLabel": {
+    "message": "Frame number (0-based)"
+  },
+  "prevFrameTitle": {
+    "message": "One frame back"
+  },
+  "nextFrameTitle": {
+    "message": "One frame forward"
+  },
+  "seekBtn": {
+    "message": "Go to frame"
+  },
+  "seekInfoDefault": {
+    "message": "Frame number and FPS determine the target position. For correct frame mapping, enter or measure the actual video FPS."
+  },
+  "keysLabel": {
+    "message": "Keys:"
+  },
+  "keysFrame": {
+    "message": "one frame"
+  },
+  "keysSnapshot": {
+    "message": "snapshot"
+  },
+  "keysCopy": {
+    "message": "copy"
+  },
+  "captureBtn": {
+    "message": "Save snapshot"
+  },
+  "copyBtn": {
+    "message": "Copy to clipboard (PNG)"
+  },
+  "copyTitle": {
+    "message": "Copy the frame to the clipboard as PNG, e.g. to paste into PureRef"
+  },
+  "statusChecking": {
+    "message": "Checking video …"
+  },
+  "footer": {
+    "message": "PNG/JPG/WebP · native video pixels · no screenshot of the browser window"
+  },
+  "errNoTab": {
+    "message": "No active browser tab found."
+  },
+  "errUnsupportedPage": {
+    "message": "This page cannot be read. Open a regular http(s) video page first."
+  },
+  "errNoResponse": {
+    "message": "No response from the video tab."
+  },
+  "errUnknownWorker": {
+    "message": "Unknown error in the video tab."
+  },
+  "errNoAccessibleVideo": {
+    "message": "No accessible video found. The page embeds content from $p1$, which the extension cannot access. Open the video directly on the provider's site.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "errNoVideo": {
+    "message": "No loaded video found. Start playback briefly or wait until the video has loaded."
+  },
+  "errFpsUnsupported": {
+    "message": "This browser cannot measure the frame rate (requestVideoFrameCallback is missing)."
+  },
+  "errPlayFailed": {
+    "message": "The video could not be played for the measurement. Start it briefly by hand and measure again."
+  },
+  "errTooFewFrames": {
+    "message": "Too few frames for a measurement. Check that the video plays and try again."
+  },
+  "errInvalidFps": {
+    "message": "Please enter a valid frame rate between 1 and 240 FPS."
+  },
+  "errInvalidFrame": {
+    "message": "The frame number must be a whole number from 0."
+  },
+  "errOutOfRange": {
+    "message": "Frame is outside the video (duration: $p1$ s).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "errNoResolution": {
+    "message": "The video does not report a valid native resolution."
+  },
+  "errNoCanvas": {
+    "message": "Canvas could not be initialized."
+  },
+  "errCanvasBlocked": {
+    "message": "The video player blocks the canvas export (cross-origin/DRM). The native frame cannot be exported directly for this video."
+  },
+  "errMimeUnsupported": {
+    "message": "Export as $p1$ is not supported by this browser.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "errUnknownCommand": {
+    "message": "Unknown command."
+  },
+  "errSeekFailed": {
+    "message": "Video seek failed."
+  },
+  "errSeekTimeout": {
+    "message": "Timed out while seeking to the frame."
+  },
+  "unnamedVideo": {
+    "message": "Untitled video"
+  },
+  "durationUnknown": {
+    "message": "duration unknown"
+  },
+  "durationRuntime": {
+    "message": "$p1$ runtime",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "videoMeta": {
+    "message": "$p1$ × $p2$ px · $p3$ · $p4$ video element(s)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      },
+      "p4": {
+        "content": "$4"
+      }
+    }
+  },
+  "inSubframe": {
+    "message": "in embedded frame"
+  },
+  "statusSearching": {
+    "message": "Looking for the active video …"
+  },
+  "statusDetected": {
+    "message": "Video detected. Export size: $p1$ × $p2$ pixels.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDetectedFrame": {
+    "message": "Video detected. Export size: $p1$ × $p2$ pixels · current frame approx. $p3$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "noVideoDetected": {
+    "message": "No video detected"
+  },
+  "openVideoPage": {
+    "message": "Open a page with a loaded HTML5 video."
+  },
+  "fpsRange": {
+    "message": "FPS must be between 1 and 240."
+  },
+  "seekingTo": {
+    "message": "Seeking to frame $p1$ …",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "seekMismatch": {
+    "message": "Browser landed on frame $p1$ instead of $p2$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "seekDone": {
+    "message": "Moved to frame $p1$ ($p2$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "ytChecking": {
+    "message": "Checking YouTube quality …"
+  },
+  "ytChanged": {
+    "message": "YouTube quality switched to $p1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "ytTimeoutSaved": {
+    "message": "YouTube did not switch to $p1$ in time; saved in the current quality.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "ytTimeoutCopied": {
+    "message": "YouTube did not switch to $p1$ in time; copied in the current quality.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "creating": {
+    "message": "Creating $p1$ for frame $p2$ …",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "saved": {
+    "message": "Saved: $p1$ · $p2$ × $p3$ px.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "frameMismatch": {
+    "message": "Requested: $p1$, actually found: $p2$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "copying": {
+    "message": "Copying frame $p1$ as PNG …",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "copied": {
+    "message": "Copied: frame $p1$ · $p2$ × $p3$ px. Paste into PureRef with Ctrl+V.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "copyFailed": {
+    "message": "Copying to the clipboard failed: $p1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "measuring": {
+    "message": "Measuring frame rate … the video plays briefly."
+  },
+  "fpsMeasured": {
+    "message": "Frame rate measured: $p1$ FPS (raw value $p2$ from $p3$ frames).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "fpsVariable": {
+    "message": "The frame intervals vary; with a variable frame rate this is only an approximation."
+  },
+  "unsupportedTab": {
+    "message": "Unsupported tab"
+  },
+  "openNormalVideoPage": {
+    "message": "Please open a regular video page."
+  }
+}
