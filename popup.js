@@ -6,6 +6,7 @@ const state = {
   video: null,
   prefixMode: "title",
   format: "png",
+  maxQuality: true,
   busy: false
 };
 
@@ -55,9 +56,9 @@ function updateFilenamePreview() {
 
 function setBusy(value) {
   state.busy = value;
-  for (const id of ["refreshBtn", "titleModeBtn", "customModeBtn", "fpsInput", "frameInput", "prevFrameBtn", "seekBtn", "nextFrameBtn", "captureBtn", "measureFpsBtn", "customPrefix", ...Object.keys(FORMATS).map(key => `format-${key}`)]) {
+  for (const id of ["refreshBtn", "titleModeBtn", "customModeBtn", "fpsInput", "frameInput", "prevFrameBtn", "seekBtn", "nextFrameBtn", "captureBtn", "copyBtn", "measureFpsBtn", "customPrefix", "maxQualityInput", ...Object.keys(FORMATS).map(key => `format-${key}`)]) {
     const el = $(id);
-    if (el) el.disabled = value || (id === "captureBtn" && !state.video);
+    if (el) el.disabled = value || ((id === "captureBtn" || id === "copyBtn") && !state.video);
   }
 }
 
@@ -340,6 +341,61 @@ async function videoWorker(command, options) {
   }
 }
 
+// Stellt den YouTube-Player auf die höchste verfügbare Qualität und wartet, bis der Frame neu dekodiert ist.
+// Läuft im Seitenkontext (world: "MAIN"), weil nur dort die Player-Funktionen von YouTube erreichbar sind.
+// Wie videoWorker: keine äußeren Variablen, Ergebnis immer { ok, result | error }.
+async function youtubeMaxQuality() {
+  try {
+    const player = document.getElementById("movie_player") || document.querySelector(".html5-video-player");
+    if (!player || typeof player.getAvailableQualityLevels !== "function" || typeof player.setPlaybackQualityRange !== "function") {
+      return { ok: true, result: { available: false } };
+    }
+    const levels = (player.getAvailableQualityLevels() || []).filter(level => level && level !== "auto");
+    const video = player.querySelector("video");
+    if (!levels.length || !video) return { ok: true, result: { available: false } };
+
+    const best = levels[0];
+    const previous = player.getPlaybackQuality?.() || null;
+    const before = { width: video.videoWidth, height: video.videoHeight };
+    if (previous === best) return { ok: true, result: { available: true, changed: false, quality: best, ...before } };
+
+    player.setPlaybackQualityRange(best, best);
+    const deadline = Date.now() + 15000;
+    let ready = false;
+    while (Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      const switched = player.getPlaybackQuality?.() === best
+        && video.videoWidth * video.videoHeight > before.width * before.height;
+      if (switched && video.readyState >= 2 && !video.seeking) { ready = true; break; }
+    }
+    return {
+      ok: true,
+      result: { available: true, changed: ready, timedOut: !ready, quality: best, previous, width: video.videoWidth, height: video.videoHeight }
+    };
+  } catch (error) {
+    return { ok: false, error: String(error?.message || error) };
+  }
+}
+
+const YT_QUALITY_LABELS = { highres: "4320p", hd2880: "2880p", hd2160: "2160p", hd1440: "1440p", hd1080: "1080p", hd720: "720p", large: "480p", medium: "360p", small: "240p", tiny: "144p" };
+
+// Fehler hier dürfen den Snapshot nie verhindern: im Zweifel wird mit der aktuellen Qualität gespeichert.
+async function maximizeYoutubeQuality() {
+  if (!state.maxQuality) return null;
+  try {
+    const tabId = await ensureTabId();
+    const results = await chrome.scripting.executeScript({
+      target: { tabId, frameIds: [state.frameId ?? 0] },
+      world: "MAIN",
+      func: youtubeMaxQuality
+    });
+    const payload = results?.[0]?.result;
+    return payload?.ok && payload.result.available ? payload.result : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 async function ensureTabId() {
   if (state.tabId === null) {
     const tab = await getActiveTab();
@@ -414,6 +470,7 @@ function displayVideoInfo(info) {
   if (Number.isFinite(info.actualFrame)) $("frameInput").value = String(info.actualFrame);
   updateFilenamePreview();
   $("captureBtn").disabled = false;
+  $("copyBtn").disabled = false;
 }
 
 function formatTime(seconds) {
@@ -439,6 +496,7 @@ async function refreshVideo() {
     $("videoTitle").textContent = "Kein Video erkannt";
     $("videoMeta").textContent = "Öffne eine Seite mit einem geladenen HTML5-Video.";
     $("captureBtn").disabled = true;
+    $("copyBtn").disabled = true;
     setStatus(error.message || String(error), "error");
   } finally {
     setBusy(false);
@@ -482,9 +540,18 @@ async function saveSnapshot() {
 
   setBusy(true);
   const format = currentFormat();
-  setStatus(`Erzeuge ${format.label} für Frame ${frame} …`);
   try {
+    let qualityNote = "";
+    if (state.maxQuality) {
+      setStatus("Prüfe YouTube-Qualität …");
+      const yt = await maximizeYoutubeQuality();
+      const label = YT_QUALITY_LABELS[yt?.quality] || yt?.quality;
+      if (yt?.changed) qualityNote = ` YouTube-Qualität auf ${label} umgestellt.`;
+      else if (yt?.timedOut) qualityNote = ` YouTube hat nicht rechtzeitig auf ${label} umgeschaltet; gespeichert in der aktuellen Qualität.`;
+    }
+    setStatus(`Erzeuge ${format.label} für Frame ${frame} …`);
     const result = await runWorker("capture", { frame, fps, mime: format.mime, quality: format.quality });
+    displayVideoInfo({ ...state.video, width: result.width, height: result.height, actualFrame: result.actualFrame });
     const actualFrame = Number.isFinite(result.actualFrame) ? result.actualFrame : frame;
     const prefix = currentPrefix();
     const framePart = String(actualFrame).padStart(6, "0");
@@ -502,7 +569,7 @@ async function saveSnapshot() {
     setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
 
     const mismatch = actualFrame !== frame ? ` Angefordert: ${frame}, tatsächlich ermittelt: ${actualFrame}.` : "";
-    setStatus(`Gespeichert: ${filename} · ${result.width} × ${result.height} px.${mismatch}`, actualFrame === frame ? "success" : "error");
+    setStatus(`Gespeichert: ${filename} · ${result.width} × ${result.height} px.${mismatch}${qualityNote}`, actualFrame === frame ? "success" : "error");
     $("frameInput").value = String(actualFrame);
     updateFilenamePreview();
   } catch (error) {
@@ -510,6 +577,58 @@ async function saveSnapshot() {
   } finally {
     setBusy(false);
   }
+}
+
+// Kopiert den Frame als PNG in die Zwischenablage (z. B. zum Einfügen in PureRef mit Strg+V).
+// Bilder nimmt die Zwischenablage in Chrome nur als PNG an, das gewählte Exportformat gilt hier nicht.
+// clipboard.write wird sofort im Klick/Tastendruck aufgerufen und bekommt das Bild als Promise,
+// damit die Nutzeraktivierung nicht abläuft, während Seek und Capture noch laufen.
+function copySnapshot() {
+  const fps = Number($("fpsInput").value);
+  const frame = selectedFrame();
+  if (!Number.isFinite(fps) || fps <= 0 || fps > 240) {
+    setStatus("FPS muss zwischen 1 und 240 liegen.", "error");
+    return;
+  }
+
+  setBusy(true);
+  let captured = null;
+  let captureError = null;
+  let qualityNote = "";
+  const blobPromise = (async () => {
+    if (state.maxQuality) {
+      setStatus("Prüfe YouTube-Qualität …");
+      const yt = await maximizeYoutubeQuality();
+      const label = YT_QUALITY_LABELS[yt?.quality] || yt?.quality;
+      if (yt?.changed) qualityNote = ` YouTube-Qualität auf ${label} umgestellt.`;
+      else if (yt?.timedOut) qualityNote = ` YouTube hat nicht rechtzeitig auf ${label} umgeschaltet; kopiert in der aktuellen Qualität.`;
+    }
+    setStatus(`Kopiere Frame ${frame} als PNG …`);
+    captured = await runWorker("capture", { frame, fps, mime: "image/png" });
+    const response = await fetch(captured.dataUrl);
+    return response.blob();
+  })().catch(error => { captureError = error; throw error; });
+  blobPromise.catch(() => {});
+
+  let write;
+  try {
+    write = navigator.clipboard.write([new ClipboardItem({ "image/png": blobPromise })]);
+  } catch (error) {
+    write = Promise.reject(error);
+  }
+
+  return write.then(() => {
+    displayVideoInfo({ ...state.video, width: captured.width, height: captured.height, actualFrame: captured.actualFrame });
+    const actualFrame = Number.isFinite(captured.actualFrame) ? captured.actualFrame : frame;
+    const mismatch = actualFrame !== frame ? ` Angefordert: ${frame}, tatsächlich ermittelt: ${actualFrame}.` : "";
+    setStatus(`Kopiert: Frame ${actualFrame} · ${captured.width} × ${captured.height} px. In PureRef mit Strg+V einfügen.${mismatch}${qualityNote}`, actualFrame === frame ? "success" : "error");
+    $("frameInput").value = String(actualFrame);
+    updateFilenamePreview();
+  }).catch(error => {
+    const reason = captureError || error;
+    const message = captureError ? (reason.message || String(reason)) : `Kopieren in die Zwischenablage fehlgeschlagen: ${reason.message || reason}`;
+    setStatus(message, "error");
+  }).finally(() => setBusy(false));
 }
 
 async function measureFps() {
@@ -562,6 +681,7 @@ async function saveSettings() {
       fps: Number($("fpsInput").value) || 30,
       prefixMode: state.prefixMode,
       format: state.format,
+      maxQuality: state.maxQuality,
       customPrefix: $("customPrefix").value
     });
   } catch (_) {}
@@ -569,10 +689,12 @@ async function saveSettings() {
 
 async function loadSettings() {
   try {
-    const settings = await chrome.storage.local.get(["fps", "prefixMode", "format", "customPrefix"]);
+    const settings = await chrome.storage.local.get(["fps", "prefixMode", "format", "customPrefix", "maxQuality"]);
     $("fpsInput").value = String(settings.fps || 30);
     $("customPrefix").value = settings.customPrefix || "";
     setFormat(settings.format, false);
+    state.maxQuality = settings.maxQuality !== false;
+    $("maxQualityInput").checked = state.maxQuality;
     setPrefixMode(settings.prefixMode === "custom" ? "custom" : "title");
   } catch (_) {}
 }
@@ -593,6 +715,7 @@ $("fpsInput").addEventListener("change", async () => {
   }
 });
 $("frameInput").addEventListener("input", updateFilenamePreview);
+$("maxQualityInput").addEventListener("change", event => { state.maxQuality = event.target.checked; saveSettings(); });
 $("refreshBtn").addEventListener("click", refreshVideo);
 // Nach Mausklicks den Fokus vom Button nehmen, damit Enter danach den Snapshot auslöst
 // statt den zuletzt geklickten Button erneut. Tastaturbedienung (detail === 0) bleibt unberührt.
@@ -602,6 +725,7 @@ $("prevFrameBtn").addEventListener("click", event => { releaseFocus(event); step
 $("nextFrameBtn").addEventListener("click", event => { releaseFocus(event); stepFrame(1); });
 $("measureFpsBtn").addEventListener("click", event => { releaseFocus(event); measureFps(); });
 $("captureBtn").addEventListener("click", event => { releaseFocus(event); saveSnapshot(); });
+$("copyBtn").addEventListener("click", event => { releaseFocus(event); copySnapshot(); });
 
 // Tastatur: ← / → ein Frame, Enter im Frame-Feld springt an, Enter sonst speichert.
 document.addEventListener("keydown", event => {
@@ -616,6 +740,7 @@ document.addEventListener("keydown", event => {
   if (inField) return;
   if (event.key === "ArrowLeft") { event.preventDefault(); stepFrame(-1); }
   if (event.key === "ArrowRight") { event.preventDefault(); stepFrame(1); }
+  if (event.key === "c" || event.key === "C") { event.preventDefault(); copySnapshot(); }
 });
 
 (async function init() {

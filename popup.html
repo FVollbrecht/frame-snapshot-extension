@@ -39,6 +39,10 @@
         <button id="format-webp" class="segment" type="button" title="Verlustbehaftet, Qualität 95 %">WebP</button>
       </div>
       <div id="filenamePreview" class="filename-preview">Videotitel_frame_000000.png</div>
+      <label class="check" title="Stellt den YouTube-Player vor dem Snapshot auf die höchste verfügbare Auflösung. Die Umstellung bleibt für dieses Video bestehen.">
+        <input id="maxQualityInput" type="checkbox" checked>
+        <span>Höchste Qualität (YouTube)</span>
+      </label>
     </section>
 
     <section class="section">
@@ -62,11 +66,14 @@
         <button id="nextFrameBtn" class="button button-secondary" type="button" title="Ein Frame weiter">+1 Frame</button>
       </div>
       <div id="seekInfo" class="hint">Frame-Nummer und FPS bestimmen die Zielposition. Für korrekte Frame-Zuordnung die tatsächliche Video-FPS eintragen oder messen.</div>
-      <div class="hint keys">Tasten: <kbd>←</kbd> <kbd>→</kbd> ein Frame · <kbd>Enter</kbd> Snapshot</div>
+      <div class="hint keys">Tasten: <kbd>←</kbd> <kbd>→</kbd> ein Frame · <kbd>Enter</kbd> Snapshot · <kbd>C</kbd> kopieren</div>
     </section>
 
     <button id="captureBtn" class="button button-primary" type="button" disabled>
       <span class="capture-icon">↓</span> Snapshot speichern
+    </button>
+    <button id="copyBtn" class="button button-secondary button-block" type="button" disabled title="Frame als PNG in die Zwischenablage kopieren, z. B. zum Einfügen in PureRef">
+      In Zwischenablage kopieren (PNG)
     </button>
 
     <div id="status" class="status" role="status" aria-live="polite">Video wird geprüft …</div>

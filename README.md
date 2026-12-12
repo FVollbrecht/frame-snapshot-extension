@@ -11,9 +11,10 @@ Erweiterung für Chrome und andere Chromium-Browser zum Speichern des aktuell au
 - Eingabe einer exakten Frame-Nummer (0-basiert).
 - Einstellbare FPS, Schrittweite ±1 Frame und direkte Frame-Anwahl.
 - **FPS messen:** Die Bildrate wird aus den Zeitstempeln der angezeigten Frames ermittelt und auf gängige Werte gerundet (z. B. 23.976, 25, 29.97, 60). Das Video läuft dafür etwa 1–2 Sekunden. War es pausiert, wird es danach wieder pausiert und an die alte Position gesetzt.
-- Tastatursteuerung im Popup: `←` / `→` ein Frame zurück/vor, `Enter` speichert den Snapshot, `Enter` im Feld „Frame-Nummer“ springt den eingetragenen Frame an.
+- Tastatursteuerung im Popup: `←` / `→` ein Frame zurück/vor, `Enter` speichert den Snapshot, `C` kopiert ihn in die Zwischenablage, `Enter` im Feld „Frame-Nummer“ springt den eingetragenen Frame an.
 - Export mit `video.videoWidth × video.videoHeight`; die Videofläche wird nicht auf die Browser-Viewportgröße herunterskaliert.
-- FPS, Präfixmodus, eigener Präfix und Format werden lokal gespeichert.
+- **Höchste Qualität (YouTube):** Vor dem Snapshot stellt die Erweiterung den YouTube-Player auf die höchste verfügbare Auflösung (z. B. 2160p), unabhängig von der Einstellung im Player. Der Snapshot dauert dadurch einige Sekunden länger. Die Umstellung bleibt für das aktuelle Video bestehen und ändert nicht die YouTube-Einstellungen. Der Schalter lässt sich im Popup abschalten.
+- FPS, Präfixmodus, eigener Präfix, Format und der Qualitätsschalter werden lokal gespeichert.
 
 ## Installation
 
@@ -49,20 +50,22 @@ Erweiterung für Chrome und andere Chromium-Browser zum Speichern des aktuell au
 4. Präfixquelle **Videotitel** oder **Eigener Präfix** und das Format **PNG**, **JPG** oder **WebP** auswählen.
 5. **Snapshot speichern** anklicken oder `Enter` drücken.
 
+Alternativ kopiert **In Zwischenablage kopieren** (oder `C`) den Frame als PNG in die Zwischenablage, z. B. um ihn in PureRef direkt mit `Strg+V` ins Board einzufügen. Die Zwischenablage nimmt Bilder nur als PNG an, das gewählte Format gilt dafür nicht.
+
 Beispiel: `Wiesel_TOW_Driver_frame_000142.png`
 
 ## Hinweise zu Genauigkeit und Auflösung
 
 - Der Frame-Index wird aus dem Videotimestamp und der eingestellten FPS berechnet. Das setzt für eine exakte Nummerierung ein Video mit konstanter Bildrate (CFR) voraus. Bei variabler Bildrate (VFR) ist eine FPS-basierte Frame-Nummer nur eine Näherung.
 - Die HTMLVideoElement-API garantiert kein framegenaues Seeking zu jedem beliebigen Zeitpunkt. Der tatsächliche vom Browser präsentierte Timestamp wird deshalb aus `requestVideoFrameCallback()` gelesen, soweit verfügbar. Weicht der ermittelte Frame vom angeforderten Frame ab, zeigt die Erweiterung das an und verwendet im Dateinamen den ermittelten Frame-Index.
-- Die Bilddatei wird in der nativen Auflösung des aktuell dekodierten Videostreams erzeugt (`videoWidth × videoHeight`). Bei adaptivem Streaming ist das die momentan gewählte Qualitätsstufe, nicht zwingend die höchste beim Anbieter verfügbare Qualität. Bei YouTube die gewünschte höchste Qualität zuerst im Player einstellen.
+- Die Bilddatei wird in der nativen Auflösung des aktuell dekodierten Videostreams erzeugt (`videoWidth × videoHeight`). Bei adaptivem Streaming ist das die momentan gewählte Qualitätsstufe, nicht zwingend die höchste beim Anbieter verfügbare Qualität. Auf youtube.com übernimmt das der Schalter **Höchste Qualität (YouTube)**. Er nutzt eine nicht offiziell dokumentierte Funktion des YouTube-Players. Ändert YouTube sie, wird in der aktuell gewählten Qualität gespeichert. Bei anderen Seiten die gewünschte Qualität zuerst im Player einstellen.
 - Manche Player verhindern den Canvas-Export durch Cross-Origin-Schutz oder DRM. In diesem Fall erscheint eine Fehlermeldung. Die Erweiterung umgeht solche Schutzmechanismen nicht.
 - Die Erweiterung nimmt nur das Videobild auf, nicht Browserleisten, Player-Controls oder Untertitel-Overlays.
 
 ## Berechtigungen
 
 - `activeTab`: Zugriff auf den vom Benutzer geöffneten Tab nach Klick auf die Erweiterung.
-- `scripting`: Erkennen und Auslesen des aktiven HTML5-Videos.
+- `scripting`: Erkennen und Auslesen des aktiven HTML5-Videos sowie (auf YouTube) Umschalten der Player-Qualität.
 - `downloads`: Bilddatei herunterladen.
 - `storage`: lokale Speicherung der Einstellungen.
 

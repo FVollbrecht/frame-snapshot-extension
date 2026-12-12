@@ -29,6 +29,7 @@ h1 { margin: 0; font-size: 17px; font-weight: 750; }
 .button-small { padding: 6px 9px; font-size: 10px; }
 .button-primary { width: 100%; background: var(--accent); border-color: var(--accent); color: #17191d; font-size: 13px; padding: 12px; }
 .button-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.button-block { width: 100%; margin-top: 6px; }
 .capture-icon { font-size: 16px; margin-right: 5px; }
 .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #15171b; border-radius: 8px; padding: 3px; margin-bottom: 9px; }
 .segmented-3 { grid-template-columns: repeat(3, 1fr); }
@@ -49,6 +50,8 @@ input:focus { border-color: var(--accent); }
 .status.error { color: var(--danger); }
 .status.success { color: #83d6a0; }
 .hidden { display: none; }
+.check { display: flex; align-items: center; gap: 7px; margin-top: 9px; color: var(--text); font-size: 11px; cursor: pointer; }
+.check input { width: auto; margin: 0; accent-color: var(--accent); }
 footer { margin-top: 10px; text-align: center; color: #78818d; font-size: 9px; }
 /* Ko-fi als einfacher Link: Das offizielle Widget-Skript ist in MV3-Erweiterungen per CSP nicht erlaubt. */
 .kofi { display: table; margin: 8px auto 0; padding: 5px 11px; border-radius: 7px; background: #72a4f2; color: #fff; font-size: 11px; font-weight: 700; text-decoration: none; }
