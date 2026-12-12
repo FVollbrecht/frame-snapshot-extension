@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frame Snapshot</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="logo">FS</div>
+      <div>
+        <h1>Frame Snapshot</h1>
+        <p>Videoframe als PNG speichern</p>
+      </div>
+    </header>
+
+    <section class="video-card">
+      <div class="section-label">AKTIVES VIDEO</div>
+      <div id="videoTitle" class="video-title">Video wird gesucht …</div>
+      <div id="videoMeta" class="video-meta">Auflösung und Position werden ermittelt.</div>
+      <button id="refreshBtn" class="button button-secondary button-small" type="button">Video neu erkennen</button>
+    </section>
+
+    <section class="section">
+      <div class="section-label">DATEINAME</div>
+      <div class="segmented" role="group" aria-label="Präfixquelle">
+        <button id="titleModeBtn" class="segment active" type="button">Videotitel</button>
+        <button id="customModeBtn" class="segment" type="button">Eigener Präfix</button>
+      </div>
+      <label id="customPrefixWrap" class="field hidden">
+        <span>Eigener Präfix</span>
+        <input id="customPrefix" type="text" maxlength="100" placeholder="z. B. Wiesel_TOW_Driver">
+      </label>
+      <div id="filenamePreview" class="filename-preview">Videotitel_frame_000000.png</div>
+    </section>
+
+    <section class="section">
+      <div class="section-label">FRAME-STEUERUNG</div>
+      <div class="two-columns">
+        <label class="field">
+          <span>Bildrate (FPS)</span>
+          <input id="fpsInput" type="number" min="1" max="240" step="0.001" value="30">
+        </label>
+        <label class="field">
+          <span>Frame-Nummer (0-basiert)</span>
+          <input id="frameInput" type="number" min="0" step="1" value="0">
+        </label>
+      </div>
+      <div class="frame-buttons">
+        <button id="prevFrameBtn" class="button button-secondary" type="button" title="Ein Frame zurück">−1 Frame</button>
+        <button id="seekBtn" class="button button-secondary" type="button">Frame anspringen</button>
+        <button id="nextFrameBtn" class="button button-secondary" type="button" title="Ein Frame weiter">+1 Frame</button>
+      </div>
+      <div id="seekInfo" class="hint">Frame-Nummer und FPS bestimmen die Zielposition. Für korrekte Frame-Zuordnung die tatsächliche Video-FPS eintragen.</div>
+    </section>
+
+    <button id="captureBtn" class="button button-primary" type="button" disabled>
+      <span class="capture-icon">↓</span> Snapshot speichern
+    </button>
+
+    <div id="status" class="status" role="status" aria-live="polite">Video wird geprüft …</div>
+
+    <footer>
+      PNG · native Videopixel · kein Screenshot des Browserfensters
+    </footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
