@@ -1,6 +1,6 @@
-# Frame Snapshot – Chrome Extension (Manifest V3)
+# Frame Snapshot – Erweiterung für Chromium-Browser (Manifest V3)
 
-Chrome-Erweiterung zum Speichern des aktuell ausgewählten HTML5-Videoframes als PNG.
+Erweiterung für Chrome und andere Chromium-Browser zum Speichern des aktuell ausgewählten HTML5-Videoframes als PNG.
 
 ## Funktionen
 
@@ -12,14 +12,31 @@ Chrome-Erweiterung zum Speichern des aktuell ausgewählten HTML5-Videoframes als
 - PNG-Export mit `video.videoWidth × video.videoHeight`; die Videofläche wird nicht auf die Browser-Viewportgröße herunterskaliert.
 - FPS, Präfixmodus und eigener Präfix werden lokal gespeichert.
 
-## Installation in Chrome
+## Installation
 
 1. ZIP entpacken.
-2. Chrome öffnen und `chrome://extensions` aufrufen.
-3. Oben rechts **Entwicklermodus** aktivieren.
+2. Die Erweiterungsseite des Browsers aufrufen (siehe Tabelle).
+3. Den Schalter **Entwicklermodus** aktivieren. Wo er sitzt, hängt vom Browser ab.
 4. **Entpackte Erweiterung laden** wählen.
 5. Den entpackten Ordner `frame-snapshot-extension` auswählen.
-6. Eine Videoseite öffnen, Video laden und das Erweiterungssymbol anklicken.
+6. Eine Videoseite öffnen, Video laden und das Erweiterungssymbol anklicken. Bei Bedarf das Symbol vorher über das Erweiterungsmenü an die Symbolleiste anheften.
+
+| Browser | Erweiterungsseite |
+|---|---|
+| Google Chrome | `chrome://extensions` |
+| Microsoft Edge | `edge://extensions` |
+| Brave | `brave://extensions` |
+| Opera | `opera://extensions` |
+| Vivaldi | `vivaldi://extensions` |
+
+## Kompatibilität
+
+- Benötigt wird ein Chromium-Browser mit Manifest V3. Die Erweiterung verwendet nur `chrome.*`-APIs (`tabs`, `scripting`, `downloads`, `storage`), die alle oben genannten Browser bereitstellen.
+- Firefox und Safari werden nicht unterstützt.
+- Nur `http(s)`-Seiten werden ausgelesen. Interne Seiten (`chrome://`, `edge://` usw.) und die Erweiterungs-Stores lassen Browser grundsätzlich nicht zu.
+- Opera sperrt Erweiterungen auf Suchergebnisseiten standardmäßig. Das lässt sich in den Details der Erweiterung über „Zugriff auf Suchseitenergebnisse erlauben“ freigeben.
+- Videos in eingebetteten iframes (z. B. fremde Player-Embeds) werden derzeit nicht erkannt. In dem Fall die Videoseite des Anbieters direkt öffnen.
+- Verhalten des Browsers beim Download: Fragt der Browser vor jedem Download nach dem Speicherort, erscheint auch hier der Dialog.
 
 ## Bedienung
 
