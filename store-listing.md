@@ -142,7 +142,7 @@ Contact: <email or GitHub Issues link>
 - keine Nutzung für Zwecke außerhalb des Einzelzwecks
 - keine Nutzung zur Kreditwürdigkeitsprüfung
 
-**Datenschutzerklärung (URL):** Nur Pflicht, wenn Nutzerdaten erhoben werden. Trotzdem empfohlen, z. B. als kurze Seite im Repo oder auf GitHub Pages:
+**Datenschutzerklärung (URL):** https://fvollbrecht.github.io/frame-snapshot-extension/privacy.html (Quelle: `docs/privacy.html`, Deutsch und Englisch, über GitHub Pages aus `main` → `/docs`). Ursprünglicher Text:
 
 ```
 Datenschutzerklärung – Frame Snapshot
